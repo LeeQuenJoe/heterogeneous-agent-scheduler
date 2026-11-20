@@ -1,0 +1,36 @@
+# Local environments and private machine configuration
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+configs/local/
+local-only/
+runs/
+artifacts/
+models/
+data/
+*.log
+.DS_Store
+.idea/
+.vscode/
+# Original documents and architecture graphics stay outside Git
+*.docx
+*.pdf
+*.drawio
+*.puml
+*.plantuml
+*.mmd
+diagrams/
+
+# macOS metadata
+._*

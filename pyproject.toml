@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heterogeneous-agent-scheduler"
+version = "0.0.1"
+description = "Resource-aware scheduling for agent operations"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+agent-scheduler = "agent_scheduler.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
