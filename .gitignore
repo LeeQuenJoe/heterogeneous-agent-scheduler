@@ -34,3 +34,12 @@ diagrams/
 
 # macOS metadata
 ._*
+
+# Images are excluded until explicitly reviewed as non-architecture assets
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.webp
+*.excalidraw

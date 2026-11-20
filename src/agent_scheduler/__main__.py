@@ -4,16 +4,25 @@ import argparse
 import json
 import tomllib
 from pathlib import Path
+from typing import Literal, TypedDict
 
 
-def load_config(path: Path) -> dict:
+class DevelopmentConfig(TypedDict):
+    schema_version: Literal["1.0"]
+    mode: Literal["mock"]
+
+
+def load_config(path: Path) -> DevelopmentConfig:
     with path.open("rb") as stream:
         config = tomllib.load(stream)
     if config.get("schema_version") != "1.0":
         raise ValueError("Unsupported configuration schema_version")
     if config.get("mode") != "mock":
         raise ValueError("Only mock configuration validation is implemented")
-    return config
+    unknown = config.keys() - {"schema_version", "mode"}
+    if unknown:
+        raise ValueError("Unknown configuration fields: " + ", ".join(sorted(unknown)))
+    return {"schema_version": "1.0", "mode": "mock"}
 
 
 def main() -> None:

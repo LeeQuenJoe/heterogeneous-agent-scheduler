@@ -28,6 +28,8 @@ resources 提供事实，scheduling 持有预算账本并决策，adapters 执�
 
 ## 环境
 
-参照 README 创建独立虚拟环境，不修改系统 Python。
-新增依赖必须写入 pyproject.toml；进入真实实验前锁定并归档完整环境。
+参照 README 使用 uv sync --locked 创建独立虚拟环境，不修改系统 Python。
+新增依赖同时更新 pyproject.toml 和 uv.lock，在同一 PR 说明用途；构建后端版本另行固定。
 测试在项目根目录运行。机器专属配置放 configs/local/，不提交。
+
+完整命令与版本策略见 [开发指南](docs/development.md)。AI 审查不代替有权限的团队成员审批。

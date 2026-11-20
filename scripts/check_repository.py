@@ -1,22 +1,44 @@
-"""Reject architecture graphics, original documents and private artifacts."""
+"""Check tracked paths; diagrams and binary documents remain outside Git."""
 
 import subprocess
 from pathlib import PurePosixPath
 
-tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
-forbidden_dirs = {"local-only", "diagrams", "models", "runs", "artifacts", ".venv"}
-forbidden_suffixes = {".docx", ".pdf", ".drawio", ".puml", ".plantuml", ".mmd"}
-violations = []
-for name in filter(None, tracked):
+FORBIDDEN_DIRS = {"local-only", "diagrams", "models", "runs", "artifacts", ".venv"}
+FORBIDDEN_SUFFIXES = {
+    ".docx",
+    ".pdf",
+    ".drawio",
+    ".puml",
+    ".plantuml",
+    ".mmd",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".svg",
+    ".webp",
+    ".excalidraw",
+}
+
+
+def forbidden(name: str) -> bool:
     path = PurePosixPath(name)
-    if (
-        forbidden_dirs.intersection(path.parts)
-        or path.suffix.lower() in forbidden_suffixes
+    return bool(
+        FORBIDDEN_DIRS.intersection(part.lower() for part in path.parts)
+        or path.suffix.lower() in FORBIDDEN_SUFFIXES
         or path.name == ".env"
         or (path.name.startswith(".env.") and path.name != ".env.example")
         or name.startswith("configs/local/")
-    ):
-        violations.append(name)
-if violations:
-    raise SystemExit("Files must remain outside the repository: " + ", ".join(violations))
-print("Repository boundaries OK; reviewers must also check embedded images and secrets.")
+    )
+
+
+def main() -> None:
+    tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+    violations = [name for name in tracked if name and forbidden(name)]
+    if violations:
+        raise SystemExit("Files must remain outside Git: " + ", ".join(violations))
+    print("Repository paths OK; review text for embedded diagrams and credentials.")
+
+
+if __name__ == "__main__":
+    main()
