@@ -9,18 +9,25 @@
 
 ## 开始开发
 
-需要 Python 3.11 或 3.12。以下命令在项目根目录执行：
+默认开发 Python **3.12**（`.python-version`），最低版本 3.11；CI 验证 3.11–3.14。
+这是框架核心的兼容范围，不承诺推理服务、CUDA 或未来可选依赖支持全部版本。
+Python 3.15 尚未加入测试矩阵。不要替换操作系统自带 Python。
+
+安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.13.9 后运行：
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -e .
-python -m agent_scheduler --config configs/development.toml
-python -m unittest discover -s tests -v
+uv sync --locked
+uv run --locked python -m agent_scheduler --config configs/development.toml
+uv run --locked python -m unittest discover -s tests -v
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
 ```
 
-配置检查不调用硬件或推理服务。核心包当前无第三方运行时依赖。
-Linux/WSL 是未来硬件实验目标；普通开发与契约测试不应依赖 GPU。
+`mock` 目前仅做配置校验，不模拟调度或调用硬件。未知配置字段会报错。
+核心运行时无第三方依赖；开发工具版本及哈希记录在 `uv.lock`，构建后端单独固定。
+Linux/WSL 为初期实验目标；纯 Python 核心设计为可迁移，跨操作系统尚未完成 CI 验证。
+详细的开发、打包与更新流程见 [开发指南](docs/development.md)。
 
 ## 文档
 

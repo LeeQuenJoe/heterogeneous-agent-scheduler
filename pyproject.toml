@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools==80.9.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,21 @@ version = "0.0.1"
 description = "Resource-aware scheduling for agent operations"
 requires-python = ">=3.11"
 dependencies = []
+
+[dependency-groups]
+dev = ["ruff>=0.11", "mypy>=1.15"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
 
 [project.scripts]
 agent-scheduler = "agent_scheduler.__main__:main"
