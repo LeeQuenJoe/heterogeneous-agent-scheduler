@@ -29,4 +29,34 @@ with tempfile.TemporaryDirectory() as directory:
     )
     assert json.loads(result.stdout)["status"] == "configuration_valid"
     assert result.stderr == ""
-print("Wheel console entry point OK outside source checkout")
+    for scenario, flags in [("normal", []), ("unknown", ["--unknown"])]:
+        output = Path(directory) / scenario
+        for arguments in (["simulate", str(output), *flags], ["validate", str(output)]):
+            result = subprocess.run(
+                [str(python), "-m", "agent_scheduler.measurement", *arguments],
+                cwd=directory,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            assert json.loads(result.stdout)["status"] == "passed_checks"
+            assert result.stderr == ""
+    subprocess.run(
+        [
+            str(python),
+            "-c",
+            (
+                "from importlib.resources import files; "
+                "from agent_scheduler.hardware import hardware_schema; "
+                "assert hardware_schema()['$defs']; "
+                "assert '资源' in files('agent_scheduler.measurement')"
+                ".joinpath('dashboard.html').read_text()"
+            ),
+        ],
+        cwd=directory,
+        check=True,
+    )
+print(
+    "Wheel entry points, hardware contracts, dashboard asset and measurement schema "
+    "OK outside source checkout"
+)

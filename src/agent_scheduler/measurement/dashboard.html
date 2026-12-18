@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>调度运行看板</title>
+<style>
+:root{color-scheme:light;--ink:#172a31;--muted:#475b66;--line:#cad7da;--accent:#006b68}*{box-sizing:border-box}body{margin:0;background:#eff4f4;color:var(--ink);font:15px/1.55 system-ui,sans-serif}main{max-width:1340px;margin:auto;padding:24px}h1,h2,p{margin:0}h1{font-size:clamp(1.6rem,4vw,2.3rem)}h2{font-size:1.16rem;margin-bottom:12px}header{border-bottom:3px solid var(--accent);padding-bottom:12px}section,details.raw{background:white;border:1px solid var(--line);border-radius:10px;padding:18px;margin:14px 0}#connection{color:var(--accent);font-weight:650}#connection.warn,#change{color:#924800}small,.dim{color:var(--muted)}.cards,.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.cards article{background:#e7f1f1;border-top:2px solid #267a79;padding:12px}.cards strong{display:block;font-size:1.16rem}.split{gap:16px}.split section{margin:0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{text-align:left;border-bottom:1px solid #dce5e5;padding:8px;white-space:nowrap}th{color:var(--muted);font-weight:600}td[title]{cursor:help}dl{margin:0}dt{color:var(--muted)}dd{margin:0 0 5px;font-weight:600;overflow-wrap:anywhere}select{font:inherit;padding:3px 8px;margin-left:8px}h3{margin:14px 0 6px}.arrow{color:var(--accent);font-weight:bold}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer}#ident{overflow-wrap:anywhere}@media(max-width:640px){main{padding:12px}section,details.raw{padding:12px}.cards{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+</style></head>
+<body><main><header><h1>调度运行看板</h1><p id="connection" role="status">正在连接快照服务。</p><p id="change"></p></header>
+<section><h2>运行概况</h2><div class="cards" id="summary"></div><small id="ident"></small></section>
+<section><h2>资源池观测</h2><div id="pools"></div></section>
+<div class="split"><section><h2>资源预留账本</h2><div id="ledger"></div></section><section><h2>控制上限</h2><div id="controls"></div>
+<form id="limitForm" hidden><label>新 GPU 并发上限 <input id="limit" type="number" min="1" step="1" required></label> <button id="apply" disabled>应用</button></form>
+<p id="feedback" role="status"></p></section></div>
+<section><h2>任务与调用依赖</h2><label>查看任务<select id="filter"><option value="">全部任务</option></select></label><div id="tasks"></div></section>
+<section id="errorSection" hidden><h2>采集错误</h2><div id="errors"></div></section>
+<details class="raw" id="details"><summary>查看原始快照与完整标识</summary><pre id="raw"></pre></details></main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const unknown = '未观测';
+let previous = null, controlToken=null, editBase=null, sending=false;
+const limit=el('limit');
+function updateForm(data){
+  const s=data?.snapshot, c=s?.runtime?.controls;
+  controlToken=data?.status==='live' && c?.enabled===true && !ended.has(s.runtime.status)
+    ? data.control_token : null;
+  el('limitForm').hidden=!data?.control_token || c?.enabled!==true;
+  if(editBase && s && (s.run_id!==editBase.run_id || c?.version!==editBase.expected_version)){
+    editBase=null;limit.value='';
+    if(!sending)el('feedback').textContent='运行或控制版本已更新，请重新输入。';
+  }
+  if(Number.isSafeInteger(c?.ceiling))limit.max=String(c.ceiling);else limit.removeAttribute('max');
+  el('apply').disabled=!controlToken || sending || !editBase || !limit.checkValidity();
+  limit.disabled=!controlToken || sending;
+}
+limit.oninput=()=>{
+  editBase=previous && {run_id:previous.run_id,expected_version:previous.runtime?.controls?.version};
+  el('apply').disabled=!controlToken || sending || !limit.checkValidity();
+};
+el('limitForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(!controlToken || !editBase || sending || !limit.reportValidity())return;
+  const value=Number(limit.value);
+  if(!Number.isSafeInteger(value) || value<1)return;
+  sending=true;limit.disabled=true;el('apply').disabled=true;
+  el('feedback').textContent='已请求上限 '+value+'，等待运行器确认。';
+  try{
+    const response=await fetch('/api/max-inflight',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Control-Token':controlToken},
+      body:JSON.stringify({...editBase,value,request_id:crypto.randomUUID()})});
+    const receipt=await response.json();
+    el('feedback').textContent=response.ok?
+      '请求 '+value+' 已确认，当前生效 '+fmt(receipt.effective_value)+'，版本 '+fmt(receipt.version_after)+'。':
+      '请求被拒绝：'+fmt(receipt.reason);
+  }catch{el('feedback').textContent='未收到运行器确认，请核对快照中的生效值与版本。';}
+  finally{sending=false;editBase=null;limit.value='';limit.disabled=!controlToken;}
+};
+const names = {complete:'已完成',completed:'已完成',finished:'已结束',closed:'已结束',ok:'成功',succeeded:'成功',success:'成功',running:'运行中',waiting:'等待中',ready:'就绪',unavailable:'不可用',failed:'失败',cancelled:'已取消',pending:'待处理',dispatched:'已派发'};
+const ended = new Set(['complete','completed','finished','closed','succeeded','success','failed','cancelled']);
+const fmt = v => v == null ? unknown : String(v);
+const status = v => names[v] ?? fmt(v);
+const short = v => v == null ? unknown : String(v).length > 24 ? String(v).slice(0,9)+'…'+String(v).slice(-8) : String(v);
+const duration = n => !Number.isFinite(n) ? unknown : n < 1000 ? Math.round(n)+' ms' : (n/1000).toFixed(1)+' s';
+function node(parent,tag,text,cls) {
+  const child=document.createElement(tag);
+  if(text!==undefined) child.textContent=text;
+  if(cls) child.className=cls;
+  parent.append(child); return child;
+}
+function table(parent,headers) {
+  const t=node(node(parent,'div',undefined,'scroll'),'table');
+  const h=node(node(t,'thead'),'tr');
+  headers.forEach(text=>node(h,'th',text));
+  return node(t,'tbody');
+}
+function row(body,values) {
+  const tr=node(body,'tr');
+  for(const v of values) {
+    const td=node(tr,'td',Array.isArray(v)?v[0]:fmt(v));
+    if(Array.isArray(v)&&v[1]!=null) td.title=String(v[1]);
+  }
+}
+function card(title,value){const a=node(el('summary'),'article');node(a,'small',title);node(a,'strong',value);}
+function showPools(resources){
+  const p=el('pools'); p.replaceChildren();
+  if(!resources?.length){node(p,'p','暂无资源观测。');return;}
+  const b=table(p,['资源池','健康状态','实例','快照时采样年龄','实测 KV 容量（tokens）','KV 使用率','运行数','排队数','CPU 亲和核数']);
+  for(const r of resources){
+    const s=r.state??{},m=s.metrics??{};
+    row(b,[r.info?.pool_id??s.pool_id,status(s.health),[short(s.instance_id),s.instance_id],duration(s.age_ms),m.kv_capacity_tokens,
+      Number.isFinite(m.kv_usage_fraction)?(100*m.kv_usage_fraction).toLocaleString(undefined,{maximumFractionDigits:2})+'%':unknown,m.running,m.waiting,m.affinity_cores]);
+  }
+}
+function entries(p,obj,path=''){
+  const labels={'gpu.max_inflight':'GPU 并发上限','gpu.kv_budget_tokens':'GPU KV 预算（tokens）'};
+  for(const [key,val] of Object.entries(obj)){
+    const name=path?path+' / '+key:key;
+    if(val&&typeof val==='object'&&Object.keys(val).length){entries(p,val,name);continue;}
+    node(p,'dt',labels[name]??name);node(p,'dd',val!=null&&typeof val==='object'?'无条目':fmt(val));
+  }
+}
+function showTasks(s){
+  const r=s.runtime??{}, choices=el('filter'), selection=choices.value;
+  const all=r.calls??[],tasks=new Map((r.tasks??[]).map(t=>[t.task_id,t]));
+  for(const c of all) if(!tasks.has(c.task_id)) tasks.set(c.task_id,{task_id:c.task_id});
+  const ids=[...tasks.keys()].filter(id=>id!=null);
+  if(JSON.stringify(ids)!==choices.dataset.ids){
+    choices.replaceChildren(new Option('全部任务',''),...ids.map(id=>new Option(short(id),id)));
+    choices.dataset.ids=JSON.stringify(ids); if(ids.includes(selection)) choices.value=selection;
+  }
+  const p=el('tasks');p.replaceChildren();
+  if(!tasks.size) node(p,'p','暂无任务记录。');
+  for(const [id,t] of tasks){
+    if(choices.value && id!==choices.value)continue;
+    node(p,'h3',short(id)+' · '+status(t.status)).title=fmt(id);
+    const calls=all.filter(c=>c.task_id===id);
+    if(!calls.length){node(p,'p','暂无调用记录。');continue;}
+    const b=table(p,['依赖 → 调用','尝试','类型','状态','等待原因','等待时长','唤醒证据']);
+    for(const c of calls){
+      const deps=Array.isArray(c.deps)?c.deps.map(d=>typeof d==='object'?d?.call_id:d):null;
+      const links=deps===null?'依赖未观测 → ':deps.length?deps.map(short).join('、')+' → ':'起点 → ';
+      const wait=Number.isFinite(c.wait_duration_ms)?c.wait_duration_ms:
+        Number.isFinite(c.wait_since_ns)&&Number.isFinite(s.generated_ns)&&(!c.clock_id||c.clock_id===s.clock_id)&&
+        ['waiting','blocked'].includes(c.status)&&s.generated_ns>=c.wait_since_ns?(s.generated_ns-c.wait_since_ns)/1e6:Number.isFinite(c.last_wait_ns)?c.last_wait_ns/1e6:null;
+      row(b,[[links+short(c.call_id),[...(deps??[]),c.call_id].join(' → ')],c.attempt_id,c.kind,status(c.status),
+        c.wait_reason??c.reason??c.last_wait_reason,duration(wait),[short(c.wake_cause_event_id),c.wake_cause_event_id]]);
+    }
+  }
+}
+el('filter').onchange=()=>{if(previous) showTasks(previous);};
+el('details').ontoggle=()=>{if(el('details').open&&previous)el('raw').textContent=JSON.stringify(previous,null,2);};
+function render(s){
+  const r=s.runtime??{}, resources=s.resources??[];
+  if(previous){
+    const old=new Map((previous.resources??[]).map(x=>[x.info?.pool_id,x.state?.instance_id]));
+    if(s.run_id!==previous.run_id||s.clock_id!==previous.clock_id||s.sequence<previous.sequence||
+      resources.some(x=>old.has(x.info?.pool_id)&&old.get(x.info?.pool_id)!==x.state?.instance_id))
+      el('change').textContent='已检测到运行、时钟、实例或序列切换。';
+  }
+  previous=s; el('summary').replaceChildren();
+  card('运行状态',status(r.status));card('快照更新时间',Number.isFinite(s.generated_wall_ns)?new Date(s.generated_wall_ns/1e6).toLocaleTimeString('zh-CN',{hour12:false}):unknown);
+  card('快照序号',fmt(s.sequence));card('任务数',Array.isArray(r.tasks)?String(r.tasks.length):unknown);
+  el('ident').textContent='运行 '+short(s.run_id)+'　·　时钟 '+short(s.clock_id);
+  el('ident').title=fmt(s.run_id)+' / '+fmt(s.clock_id);
+  showPools(resources);showTasks(s);
+  const l=el('ledger');l.replaceChildren();
+  if(Object.keys(r.ledger??{}).length) {
+    const b=table(l,['预留标识','GPU 槽位','KV tokens','CPU 槽位']);
+    for(const [id,bal] of Object.entries(r.ledger)) row(b,[[short(id),id],bal?.gpu_slots,bal?.kv_tokens,bal?.cpu_slots]);
+  }
+  else node(l,'p',r.ledger==null?'暂无账本观测。':'当前账本没有预留条目。');
+  const c=el('controls');c.replaceChildren();node(c,'p','控制版本 '+fmt(r.controls?.version));
+  entries(node(c,'dl'),r.controls?.values??{});
+  const state=r.controls??{}, req=state.last_request;
+  if(state.inflight!=null)node(c,'p','在途 '+state.inflight+' · '+(state.draining?'正在排空超额调用':'无需排空'));
+  if(req){
+    const labels={requested:'已请求',accepted:'已接受',effective:'已生效',rejected:'已拒绝'};
+    node(c,'p','最近请求 '+fmt(req.requested_value??req.new)+' · '+(labels[req.status]??fmt(req.status))+
+      ' · 版本 '+fmt(req.version_before)+' → '+fmt(req.version_after)+(req.reason?' · '+req.reason:''));
+  }
+  el('errorSection').hidden=!s.errors?.length;
+  el('errors').textContent=(s.errors??[]).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' · ');
+  if(el('details').open) el('raw').textContent=JSON.stringify(s,null,2);
+}
+async function refresh(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+  let warning=false,message;
+  try{
+    const res=await fetch('/api/state',{cache:'no-store',signal:controller.signal});
+    if(!res.ok)throw Error();
+    const data=await res.json(),s=data.snapshot;
+    if(s && (!previous || s.run_id!==previous.run_id || s.clock_id!==previous.clock_id || s.sequence!==previous.sequence)) render(s);
+    updateForm(data);
+    if(!s){warning=true;message='暂时无法读取快照。'+(previous?' 正在显示最近成功读取的数据。':'');}
+    else if(ended.has(s.runtime?.status)) message='运行已结束。当前显示最终快照。';
+    else if(data.status!=='live'){warning=true;message='快照已过期或文件时钟异常。当前显示最近一次观测。';}
+    else message='实时连接正常。';
+  }catch{updateForm(null);warning=true;message='看板连接已中断。'+(previous?' 正在显示最近成功读取的数据。':'');}
+  finally{clearTimeout(timer);el('connection').textContent=message;el('connection').classList.toggle('warn',warning);setTimeout(refresh,1000);}
+}
+refresh();
+</script></body></html>

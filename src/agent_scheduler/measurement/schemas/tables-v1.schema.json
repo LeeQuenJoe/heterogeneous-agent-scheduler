@@ -1,0 +1,1122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence-preserving seven-table projection v1",
+  "type": "object",
+  "required": [
+    "runs",
+    "tasks",
+    "calls",
+    "edges",
+    "samples",
+    "controls",
+    "events"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "status",
+          "boot_id",
+          "clock_id",
+          "host_id",
+          "deployment_key",
+          "pool_instances",
+          "scheduler_policy",
+          "admission_mode",
+          "workload_config",
+          "seed",
+          "logical_trace_id",
+          "wall_anchors",
+          "collector_version",
+          "source_revision",
+          "durability",
+          "initial_controls",
+          "start_ns",
+          "end_ns",
+          "missing_reasons",
+          "schema_version",
+          "run_id",
+          "provenance"
+        ],
+        "properties": {
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "boot_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clock_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "host_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deployment_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pool_instances": {},
+          "scheduler_policy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "admission_mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workload_config": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "seed": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "logical_trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wall_anchors": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "collector_version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durability": {},
+          "initial_controls": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "start_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "missing_reasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "template",
+          "logical_trace_id",
+          "trace_id",
+          "arrival_target_ns",
+          "arrival_ns",
+          "end_ns",
+          "status",
+          "missing_reasons",
+          "schema_version",
+          "run_id",
+          "provenance"
+        ],
+        "properties": {
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "template": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logical_trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arrival_target_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "arrival_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missing_reasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "attempt_id",
+          "task_id",
+          "step_id",
+          "kind",
+          "pool_id",
+          "instance_id",
+          "input_tokens_declared",
+          "max_output_tokens_declared",
+          "max_output_tokens_applied",
+          "input_tokens_actual",
+          "output_tokens_actual",
+          "cores_declared",
+          "mem_bytes_declared",
+          "cpu_work",
+          "cpu_usage_us",
+          "mem_peak_bytes",
+          "io_ms_declared",
+          "ready_ns",
+          "admitted_ns",
+          "sent_ns",
+          "first_output_ns",
+          "backend_end_ns",
+          "end_ns",
+          "status",
+          "error",
+          "cancel_confirmed",
+          "terminal_known",
+          "admission_snapshot",
+          "self_reserved_tokens",
+          "self_reserved_cores",
+          "self_reserved_mem_bytes",
+          "control_version",
+          "max_tokens_control_version",
+          "backend_confirmed_ns",
+          "reconciled_ns",
+          "reconciled_status",
+          "timestamp_sources",
+          "missing_reasons",
+          "schema_version",
+          "run_id",
+          "provenance"
+        ],
+        "properties": {
+          "call_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attempt_id": {},
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "step_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pool_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instance_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "input_tokens_declared": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_output_tokens_declared": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_output_tokens_applied": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "input_tokens_actual": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "output_tokens_actual": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cores_declared": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mem_bytes_declared": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cpu_work": {},
+          "cpu_usage_us": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mem_peak_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "io_ms_declared": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ready_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "admitted_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sent_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "first_output_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "backend_end_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "end_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "cancel_confirmed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "terminal_known": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "admission_snapshot": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "self_reserved_tokens": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "self_reserved_cores": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "self_reserved_mem_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "control_version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_tokens_control_version": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "backend_confirmed_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reconciled_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reconciled_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp_sources": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "missing_reasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from_call",
+          "to_call",
+          "created_ns",
+          "origin",
+          "dependency_condition",
+          "missing_reasons",
+          "schema_version",
+          "run_id",
+          "provenance"
+        ],
+        "properties": {
+          "from_call": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to_call": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dependency_condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missing_reasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pool_id",
+          "instance_id",
+          "collection_seq",
+          "clock_id",
+          "collect_start_ns",
+          "collect_end_ns",
+          "source_observed_ns",
+          "source_seq",
+          "valid",
+          "errors",
+          "metrics",
+          "metric_validity",
+          "missing_reasons",
+          "schema_version",
+          "run_id",
+          "provenance",
+          "scope",
+          "trace_id",
+          "request_id",
+          "raw_file",
+          "timing_semantics",
+          "task_id",
+          "call_id",
+          "attempt_id"
+        ],
+        "properties": {
+          "pool_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instance_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "collection_seq": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "clock_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "collect_start_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "collect_end_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source_observed_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source_seq": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "valid": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "errors": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "metrics": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "metric_validity": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "missing_reasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "raw_file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timing_semantics": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "call_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attempt_id": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "domain",
+          "knob",
+          "old",
+          "new",
+          "requested_ns",
+          "accepted_ns",
+          "effective_ns",
+          "accepted",
+          "version_before",
+          "version_after",
+          "reason",
+          "missing_reasons",
+          "schema_version",
+          "run_id",
+          "provenance"
+        ],
+        "properties": {
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knob": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "old": {},
+          "new": {},
+          "requested_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "accepted_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "effective_ns": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "accepted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "version_before": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "version_after": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missing_reasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "event_id",
+          "clock_id",
+          "emitted_clock_id",
+          "t_ns",
+          "emitted_ns",
+          "seq",
+          "task_id",
+          "call_id",
+          "reason",
+          "caused_by_event_id",
+          "reservation_id",
+          "schema_version",
+          "attempt_id",
+          "control_version",
+          "payload",
+          "type",
+          "envelope_version",
+          "provenance"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "event_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "clock_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "emitted_clock_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "t_ns": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "emitted_ns": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "call_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "caused_by_event_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "reservation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "schema_version": {
+            "type": "string",
+            "enum": [
+              "1.0.0"
+            ]
+          },
+          "attempt_id": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "minLength": 1,
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "control_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          },
+          "payload": {
+            "type": "object"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "admitted",
+              "backend_end",
+              "collector_overflow",
+              "control_accepted",
+              "control_effective",
+              "control_rejected",
+              "control_requested",
+              "end",
+              "first_output",
+              "io_started",
+              "ready",
+              "reconcile",
+              "release",
+              "reserve",
+              "run_ended",
+              "run_started",
+              "sample_collected",
+              "sent",
+              "task_arrived",
+              "task_ended",
+              "unknown",
+              "wait",
+              "wake"
+            ]
+          },
+          "envelope_version": {
+            "enum": [
+              "0.0.0-draft"
+            ],
+            "type": "string"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "file",
+                "line",
+                "conversion_version",
+                "origin"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

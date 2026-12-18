@@ -1,0 +1,9 @@
+# Offline collector replay
+
+Use `agent_scheduler.measurement.replay.export_run(input_dir, output_dir)` with a collector folder containing `manifest.json` and `events.jsonl`. The exporter reads committed newline-terminated events. It records an interrupted final line as a coverage gap. Malformed complete records raise an error.
+
+Open `trace.json` in Perfetto. Task bars cover arrival through recorded task end. Attempt bars cover dispatch through client end, including client timeouts. Select a journal marker to inspect its event ID and payload. Parent-success flows lead from the recorded successful parent attempt to child ready. Wait bars join matched wait/wake events. Additional flows identify the wake trigger. Counter names identify scheduler reservations, cgroup observations and engine samples. GPU slots reflect scheduler reservations. Engine running/waiting and KV usage fraction are point-in-time observations at collection end. Sampling can miss an entire request.
+
+`summary.json` includes manifest dependencies, evidence for observed ready events, wait reasons, wake triggers, ledger changes, controls and samples. Event IDs resolve to the original journal, and projected rows include file/line provenance. A null backend end means the actual termination time is unavailable. Confirmation, client end and reconciliation have separate fields. OTLP durations are attached to the observation marker, with request identity and raw file where captured. The marker time is collection end. Engine phase start times are unavailable. Foreign-domain timestamps remain in the summary. Only timestamps in the selected monotonic clock appear on the Perfetto axis.
+
+An open reservation stays charged until a recorded release. An open wait has null duration. Check coverage gaps, run status, and validation reports before interpreting outcomes.

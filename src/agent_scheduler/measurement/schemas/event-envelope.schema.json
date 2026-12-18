@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Event envelope v0 (not complete dataset schema)",
+  "type": "object",
+  "required": [
+    "run_id",
+    "event_id",
+    "clock_id",
+    "emitted_clock_id",
+    "t_ns",
+    "emitted_ns",
+    "seq",
+    "task_id",
+    "call_id",
+    "reason",
+    "caused_by_event_id",
+    "reservation_id",
+    "schema_version",
+    "attempt_id",
+    "control_version",
+    "payload",
+    "type"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clock_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "emitted_clock_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "t_ns": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "emitted_ns": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    },
+    "task_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "call_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "caused_by_event_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "reservation_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "schema_version": {
+      "enum": [
+        "0.0.0-draft"
+      ],
+      "type": "string"
+    },
+    "attempt_id": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ],
+      "minLength": 1,
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "control_version": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "payload": {
+      "type": "object"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "admitted",
+        "backend_end",
+        "collector_overflow",
+        "control_accepted",
+        "control_effective",
+        "control_rejected",
+        "control_requested",
+        "end",
+        "first_output",
+        "io_started",
+        "ready",
+        "reconcile",
+        "release",
+        "reserve",
+        "run_ended",
+        "run_started",
+        "sample_collected",
+        "sent",
+        "task_arrived",
+        "task_ended",
+        "unknown",
+        "wait",
+        "wake"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "required": [
+        "clock_id",
+        "collection_seq",
+        "pool_id",
+        "instance_id",
+        "collect_start_ns",
+        "collect_end_ns",
+        "source_observed_ns",
+        "source_seq",
+        "valid",
+        "errors",
+        "metrics",
+        "metric_validity"
+      ],
+      "properties": {
+        "clock_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collection_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "pool_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "instance_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "collect_start_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "collect_end_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "source_observed_ns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "source_seq": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "properties": {
+            "cpu_total_ticks": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "cpu_idle_ticks": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "mem_total_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "mem_available_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          }
+        },
+        "metric_validity": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cpu_ticks_per_second": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "trace_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "request_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw_file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timing_semantics": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "sample_collected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "sample"
+            ],
+            "properties": {
+              "sample": {
+                "$ref": "#/$defs/sample"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
