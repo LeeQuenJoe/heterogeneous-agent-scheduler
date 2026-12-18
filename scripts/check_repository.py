@@ -1,4 +1,4 @@
-"""Check tracked paths; diagrams and binary documents remain outside Git."""
+"""Check tracked paths; allow only the reviewed architecture assets."""
 
 import subprocess
 from pathlib import PurePosixPath
@@ -22,6 +22,8 @@ FORBIDDEN_SUFFIXES = {
 
 
 def forbidden(name: str) -> bool:
+    if name in {"docs/assets/architecture.svg", "docs/assets/architecture.puml"}:
+        return False
     path = PurePosixPath(name)
     return bool(
         FORBIDDEN_DIRS.intersection(part.lower() for part in path.parts)

@@ -7,13 +7,21 @@
 
 ## 环境与日常检查
 
-安装 uv 0.13.9，执行 README 的 uv sync --locked 与检查命令。
+CI 固定 uv 0.13.9。README 示例只安装运行依赖。开发时用 uv sync --locked 安装锁定的测试和静态分析工具，再运行以下检查。准备交付时也要检查已跟踪路径。
+
+```sh
+uv run --locked python -m unittest discover -s tests -v
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy
+uv run --locked python scripts/check_repository.py
+```
 uv.lock 包含开发工具及传递依赖；pyproject.toml 固定构建后端版本。
 Python 小版本和系统组件没有被 uv.lock 固定，实验必须额外记录 python --version、OS、GPU 驱动和部署指纹。
 
 运行 uv run --locked ruff format . 可自动格式化；随后重跑检查。
 mypy 严格检查 src，测试使用 unittest；暂不引入第二套测试框架。
-普通检查不需要 GPU，也不接触真实后端；真实硬件集成测试将在对应里程碑单独加入。
+普通检查不需要 GPU。仅在已确认可使用用户级 systemd 和 cgroup v2 的实验环境中设置 RUN_CPU_CGROUP_TESTS=1 来启用真实 CPU 验证。
 
 ## 安装产物验证
 
@@ -35,24 +43,4 @@ Issue 明确验收条件 → 功能分支 → 实现、测试、文档 → PR �
 
 当前 CI 含 Linux 四个 Python 版本，Ruff、mypy 和 wheel 冒烟仅在 3.12 跑一次。
 检查针对 PR 或 push 的实际提交范围；不会把干净工作树误认为提交已通过空白检查。
-仓库禁止图像和含图原文件；若以后需要普通产品截图，先审查用途并明确增加白名单。
-文本中的图片链接、内嵌图形及凭据仍须人工审查，路径检查不能识别语义。
-
-## 参考项目与取舍
-
-核查日期：2026-11-20。以下提炼工作流程，未复制各项目代码或其大型基础设施。
-
-| 项目 | 观察到的做法 | 本仓库采用 |
-| --- | --- | --- |
-| [vLLM](https://docs.vllm.ai/en/latest/contributing/) | 推荐与 CI 一致的 Python 3.12，lint 和测试分工 | 默认 3.12，核心与 GPU 环境分开，自动格式检查 |
-| [Pydantic](https://pydantic.dev/docs/validation/latest/get-started/contributing/) | uv、功能分支、本地 lint/test、文档同步、PR | 锁文件、小范围 PR、代码与文字文档一起更新 |
-| [Ray](https://docs.ray.io/en/latest/ray-contribute/development.html) | 区分 Python 快速开发与完整构建、可分发 wheel | 日常轻量检查与 wheel 安装验证分开 |
-
-参考 [Python 版本生命周期](https://devguide.python.org/versions/) 与 [uv 锁定规则](https://docs.astral.sh/uv/concepts/projects/sync/)。
-暂不照搬大型项目的多服务部署、全量 GPU CI、复杂发布机器人和大量开发依赖。
-
-## Git 管理决策
-
-框架代码、契约、测试、配置示例和文字设计必须进入 Git，才能审查、回滚及迁移。
-原架构图、含图 DOCX/PDF、模型、秘密配置和大日志不进入 Git。
-当前保持私有；是否公开和采用哪种许可证另行决定。
+仓库仅允许总体架构图和对应 PlantUML 源码。修改时检查依赖方向、图文一致性和 SVG 外部引用。原始设计文件、模型、机器配置、凭据和运行日志留在仓库外。

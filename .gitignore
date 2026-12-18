@@ -23,7 +23,7 @@ data/
 .DS_Store
 .idea/
 .vscode/
-# Original documents and architecture graphics stay outside Git
+# Exclude private design drafts
 *.docx
 *.pdf
 *.drawio
@@ -35,7 +35,7 @@ diagrams/
 # macOS metadata
 ._*
 
-# Images are excluded until explicitly reviewed as non-architecture assets
+# Only the reviewed architecture diagram and source are shared
 *.png
 *.jpg
 *.jpeg
@@ -43,3 +43,11 @@ diagrams/
 *.svg
 *.webp
 *.excalidraw
+
+!docs/assets/architecture.svg
+!docs/assets/architecture.puml
+
+# Machine-specific diagnostic scripts and notes
+/scripts/check_step*.py
+/scripts/cpu[0-9]*_*.py
+/docs/cpu[0-9]*-diagnostic.md

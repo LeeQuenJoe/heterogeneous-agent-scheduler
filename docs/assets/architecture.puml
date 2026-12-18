@@ -1,0 +1,73 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName PingFang SC
+skinparam componentStyle uml2
+skinparam shadowing false
+title 00   异构 Agent 调度系统 · 分层总体架构
+package "实验编排层" {
+  component "① 实验编排器\n固定对照顺序和停止条件\n启动、预热、排空与归档" as X
+  component "② 负载工具\n生成 T1–T4 静态任务\n固定种子、到达和依赖" as L
+  component "③ 硬件配置\n核对部署、实例和容量" as H
+}
+package "应用层" {
+  component "④ 应用契约\n声明操作、输入和依赖\n汇总使用预设输入" as I
+  component "⑤ 工作流适配器\n静态模板驱动\n规划由 LangGraph 决定分支" as W
+}
+package "调度核心层" {
+  component "⑥ 任务管理器\n等待全部父调用成功确认\n维护就绪集合与尝试编号" as T
+  component "⑦ 资源端口\n提交操作与读取可见状态\n保留样本时间和实例标识" as R
+  component "⑧ 需求预测器\n估计耗时与缓存需求\n仅向策略提供建议" as F #F0EAFB
+  component "⑨ 调度器\nGPU 先到先服务，CPU 串行\n核对在途上限与 KV 预算\n预留、核销和释放" as A #E1EFFF
+}
+package "适配层" {
+  component "⑪ 执行适配器\n按冻结参数提交并返回回执" as E
+  component "⑫ 控制适配器\n校验运行归属和控制版本" as C
+}
+package "硬件资源层" {
+  component "GPU 推理服务\nvLLM 组批和管理 KV" as G
+  component "CPU 工具池\n工具进程与 cgroup 计量" as B
+}
+package "观测层" {
+  component "⑬ 资源监控\n采集引擎、GPU 和 CPU 样本\n记录可见时间与缺失原因" as M
+  component "⑩ 事件与轨迹\n等待、唤醒、预留与释放\n区分客户端结束与后端确认\n可选关联 vLLM 请求 span" as J
+  component "⑭ 实时看板\n读取快照，按授权申请调限" as V
+  component "⑭ 存储与投影\n校验事件，生成七表" as D
+  component "历史回放\n按已记录的时间还原等待\n导出 Perfetto 轨迹" as K
+}
+package "离线研究层" {
+  component "实机对照\n用留出负载核验策略排序\n报告尾部等待和饥饿" as P #F0EAFB
+  component "离散事件模拟器\n复用排序和准入规则\n换策略后重新计算竞争" as S #F0EAFB
+  component "成本模型与校准\n比较统计基线与预测误差\n只用决策时可知的特征" as Y #F0EAFB
+  component "受控合成数据集 v1\n按逻辑负载分组划分\n交付 Parquet 与数据卡" as Z #F0EAFB
+}
+X ..> I : 组装
+X ..> L : 选取负载
+L ..> T : 投递
+X ..> H : 核验部署
+W ..> I : 依赖契约
+W ..> R : 提交操作
+R ..> T : 核对依赖
+R ..> M : 读取样本
+T ..> A : 就绪操作
+A ..> R : 状态
+A ..> F : 估计成本
+A ..> E : 准入后执行
+E ..> H : 绑定实例
+E ..> G : 推理请求
+E ..> B : 工具调用
+C ..> A : 变更在途上限
+V ..> C : 调限请求
+A ..> J : 记录事件
+M ..> J : 写入样本
+D ..> J : 读取日志
+K ..> J : 读取轨迹
+Z ..> D : 读取七表
+Y ..> Z : 训练样本
+S ..> Y : 服务耗时
+P ..> S : 候选策略
+P ..> L : 复用负载
+legend bottom
+使用方指向依赖项。浅紫组件待实现。
+IO 由运行器计时模拟。方向 B 仅留接口。
+endlegend
+@enduml

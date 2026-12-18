@@ -29,3 +29,6 @@ agent-scheduler = "agent_scheduler.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"agent_scheduler.measurement" = ["schemas/*.json", "dashboard.html"]
