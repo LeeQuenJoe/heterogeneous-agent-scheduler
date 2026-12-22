@@ -2,13 +2,24 @@
 
 先运行 [README 的离线示例](../README.md)，无需实验机访问权。
 
+## 项目状态
+
+| 工作项 | 状态 | 下一项判据 |
+|---|---|---|
+| 硬件端口与 T1–T4 验证负载 | 已实现 | 每次变更按[验收范围](architecture.md#负载与执行)核对调用、回执和账本 |
+| 采集、投影与回放 | 已实现，部分验收待完成 | 采集开销与 Perfetto 界面分别验收 |
+| 受控数据集 v1、预测与模拟 | 设计草案 | [冻结采集与评估方案](research/dataset-evaluation.md)后再采集 |
+| 上层 Agent 应用 | 尚未开工 | 接入工作流后，用真实产物传递、分支选择和有限重试分别验收 |
+
+状态按工作项记录。单次运行的结论只覆盖其验证报告中列明的范围。
+
 ## 已有能力与证据
 
 | 能力 | 如何复核 | 结论边界 |
 |---|---|---|
 | 正常、中断、未知后核销与七表导出 | `tests/test_measurement_validate_run.py`、`tests/test_measurement_projection.py` | 离线校验只覆盖有证据的行为，未承诺断电恢复 |
 | GPU 在途控制与账本 | `tests/test_measurement_inflight_control.py`、[控制协议](runtime-controls.md) | 只支持运行中修改 GPU 在途上限，CPU 工具仍串行 |
-| T1–T4 混合执行与资源归属 | [配对协议](complex-templates-protocol.md)、`tests/test_projection_evidence.py`、`tests/test_projection_resources.py` | 可执行静态任务并离线复核。固定模板无法证明真实应用效果 |
+| T1–T4 硬件验证与资源归属 | [配对协议](complex-templates-protocol.md)、`tests/test_projection_evidence.py`、`tests/test_projection_resources.py` | 可执行静态任务并离线复核。固定模板无法证明真实应用效果 |
 | CPU 工具计量 | `tests/test_cpu_pre_exit.py` | 计数截止工作进程退出前，不含最后清理 |
 | 采集开销 | [完整开销协议](measurement-pipeline-overhead.md) | 完整开销低于 1% 尚未通过验收 |
 
