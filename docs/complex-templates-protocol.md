@@ -1,4 +1,6 @@
-# Paired static T1–T4 pilot
+# Hardware validation with paired static T1–T4 workloads
+
+The experiment runner supplies these workloads directly to exercise hardware interfaces, admission, accounting and trace collection before an Agent application exists. The runner fixes dependencies in advance. A successful run provides no evidence of model-driven tool selection or application-level output quality.
 
 Two frozen seeds (61831 and 72467) each generate eight tasks, two per template.
 The same ordered tasks and zero arrival offsets are reused across all four

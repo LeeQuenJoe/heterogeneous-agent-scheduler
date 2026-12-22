@@ -6,12 +6,12 @@ skinparam shadowing false
 title 00   异构 Agent 调度系统 · 分层总体架构
 package "实验编排层" {
   component "① 实验编排器\n固定对照顺序和停止条件\n启动、预热、排空与归档" as X
-  component "② 负载工具\n生成 T1–T4 静态任务\n固定种子、到达和依赖" as L
+  component "② 硬件验证负载\nT1–T4 静态合成模板\n固定种子、到达和依赖" as L
   component "③ 硬件配置\n核对部署、实例和容量" as H
 }
-package "应用层" {
-  component "④ 应用契约\n声明操作、输入和依赖\n汇总使用预设输入" as I
-  component "⑤ 工作流适配器\n静态模板驱动\n规划由 LangGraph 决定分支" as W
+package "应用层（规划）" {
+  component "④ 应用契约\n声明操作、输入和依赖\n接收结果和实际产物" as I #F0EAFB
+  component "⑤ 工作流适配器\n计划接入 LangGraph\n根据输出选择分支和重试" as W #F0EAFB
 }
 package "调度核心层" {
   component "⑥ 任务管理器\n等待全部父调用成功确认\n维护就绪集合与尝试编号" as T
@@ -40,9 +40,9 @@ package "离线研究层" {
   component "成本模型与校准\n比较统计基线与预测误差\n只用决策时可知的特征" as Y #F0EAFB
   component "受控合成数据集 v1\n按逻辑负载分组划分\n交付 Parquet 与数据卡" as Z #F0EAFB
 }
-X ..> I : 组装
+X ..> I : 规划接入
 X ..> L : 选取负载
-L ..> T : 投递
+L ..> T : 验证投递
 X ..> H : 核验部署
 W ..> I : 依赖契约
 W ..> R : 提交操作
@@ -67,7 +67,7 @@ S ..> Y : 服务耗时
 P ..> S : 候选策略
 P ..> L : 复用负载
 legend bottom
-使用方指向依赖项。浅紫组件待实现。
+当前由②向⑥投递硬件验证负载。浅紫组件待实现。
 IO 由运行器计时模拟。方向 B 仅留接口。
 endlegend
 @enduml
