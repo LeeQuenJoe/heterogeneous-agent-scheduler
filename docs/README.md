@@ -4,6 +4,7 @@
 
 | 你要解决的问题 | 阅读入口 |
 |---|---|
+| 理解一次 CPU 与 GPU 协作 | [用 T4 清单计算预留、检查依赖、追到回放](tutorials/walkthrough-t4.md) |
 | 第一次运行，手边没有 GPU | [模拟未知终态并导出七表](../README.md#首次运行一个离线示例) |
 | 理解系统边界与代码位置 | [总体设计、UML 和代码地图](architecture.md) |
 | 查明实现状态和下一项验收 | [当前状态与验收条件](roadmap.md) |
@@ -13,6 +14,7 @@
 
 - [硬件契约](hardware-contract.md)说明资源视图、实例绑定与操作回执。
 - [采集与七表](measurement.md)解释证据来源。字段类型以[随包 Schema](../src/agent_scheduler/measurement/schemas/)为准。
+- [采样架构](architecture.md#采样与资源观测)区分当前的后台刷新和计划中的常驻指标进程。
 - [控制协议](runtime-controls.md)说明并发上限、版本、拒绝与回执。
 
 ## 操作指南

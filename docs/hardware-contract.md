@@ -1,70 +1,43 @@
-# Hardware resource contract
+# 硬件资源与执行契约
 
-The scheduler reads a `ResourceView` from `Catalog.view()`. Its coherent
-`snapshot()` captures all pools, states and matching profiles under one lock and
-one clock reading. Each mapping is keyed by stable pool ID. Dataclass objects,
-nested mappings and sequences are immutable. Use `to_dict(snapshot)` for an
-independent JSON object. Unknown capacity, cost, metric values and time of last
-observation can remain null. Missing metric keys also mean unknown.
+调度器通过 [Catalog.view()](../src/agent_scheduler/hardware/catalog.py) 获取只读的 `ResourceView`。调用 `snapshot()` 时，目录在同一把锁下读取一次时钟，返回各资源池、状态和匹配的性能画像。映射以稳定的资源池 ID 为键。数据对象、嵌套映射和序列均不可变。需要独立的 JSON 对象时使用 `to_dict(snapshot)`。
 
-## Writers and chronology
+假设推理服务重启后继续使用原来的端口。逻辑资源池 `pool_id` 可以保持不变，`deployment_key` 用来判断部署条件是否匹配，`instance_id` 必须更新。旧实例的样本即使晚到，也不能覆盖新实例的状态。
 
-* Assembly calls `register_pool`. Repeating identical info is idempotent.
-  Changing kind, device IDs or model identity for an existing ID raises an
-  error. Shared devices produce a warning because the catalog provides no
-  shared-device budget. One LLM pool can span multiple GPU IDs.
-* A trusted lifecycle writer sends a complete state via `set_instance` or
-  its contract spelling `update_state`. It owns instance and deployment IDs,
-  health, and startup facts such as `kv_capacity_tokens` and `kv_block_tokens`
-  in metrics. A restart supplies a new unique instance ID and a fresh state.
-  Capacity comes from that startup, independent of scheduling budgets.
-* Monitoring calls `update_metrics` with the expected instance ID and optional
-  source event ID. Each accepted observation replaces all dynamic metrics for
-  that instance. Omitted keys disappear and explicit nulls indicate unavailable
-  readings. Only startup-owned KV capacity and block size survive replacement.
-  Publish one complete sample per pool so its timestamp and source apply to
-  every dynamic reading. Independent device samples belong in their own stream.
-  The monitor cannot change identity, deployment, health or startup capacity.
-* Each update supplies a timestamp and the catalog's clock ID. Producers must
-  share the clock's epoch and units (integer nanoseconds). Live cross-process
-  producers should use an explicit host/boot clock ID. Invalid, foreign or
-  future timestamps raise an error. Older observations and updates targeting a
-  replaced instance return false. Accepted updates return true. Equal timestamps
-  use catalog arrival order. Retired instance IDs cannot be reactivated during
-  the lifetime of the catalog. Age is integer milliseconds since observation.
-* Calibration writes immutable versions with `put_profile`. The latest newly
-  inserted version for the current deployment is returned by `get_profile`.
-  Reinserting an identical version has no effect. Old versions can be retrieved
-  with `get_profile_version(deployment_key, profile_id)`. Unmatched pools
-  return null. Samples include measured conditions and optional latency and
-  throughput fields. Their coverage bounds the conclusions a caller can draw.
-* Register subscriptions in a running asyncio event loop. Publications schedule
-  callbacks on that loop. Handlers should be short and yield work back to the
-  loop. Closed loops cease receiving events. Read a fresh snapshot on receipt.
+## 谁可以修改目录
 
-## Operations and terminal evidence
+| 写入方与接口 | 生效规则 |
+|---|---|
+| 组装代码 `register_pool` | 同一声明重复注册不改变结果。已注册的池不能更换类型、设备 ID 或模型身份。多个池共享设备时会告警，目录没有跨池共享预算。契约允许一个推理池声明多个 GPU ID，当前实机验证只覆盖单卡 |
+| 生命周期管理 `set_instance` 或 `update_state` | 发送完整状态，包括实例、部署、健康和启动测得的 `kv_capacity_tokens`、`kv_block_tokens`。重启后使用全新的身份与状态。设备容量和本次调度预算分别记录 |
+| 监控 `update_metrics` | 提供预期实例 ID，可附来源事件 ID。每次更新替换该实例全部动态指标。省略的键会消失，显式 `null` 表示此次不可用。只保留启动方持有的 KV 容量和块大小。监控无权更改身份、部署、健康或启动容量 |
+| 校准 `put_profile` | 画像按版本保存且不可变。`get_profile` 返回当前部署最近新插入的版本，重复写入相同版本不改变顺序。用 `get_profile_version(deployment_key, profile_id)` 查询旧版。无匹配时返回 `null`，估计只适用于样本覆盖的条件 |
 
-`Operation` identifies task, operation, attempt and target pool. Its kind
-uses `gpu` for GPU work, including inference on a legacy `llm` pool.
-CPU, retrieval and I/O kinds retain the corresponding distinctions. LLM
-prompt tokens and generation options live in payload. Demand describes
-requested resources, dependencies identify prerequisite operations and
-`timeout_s` bounds the client wait. An execution adapter binds submission to the
-expected instance and reports unsupported controls in `unapplied_controls`.
+未知容量、成本、指标和最近观测时间都可以为空。指标键缺失也表示未知。每个池一次发布一份完整观测，确保动态读数共用时间戳和来源。独立设备观测另存，避免把不同时间的值拼成同一份样本。
 
-Each submission produces one client-terminal `ExecutionRecord` per attempt.
-`end_ns` marks client completion. On a timeout or cancellation the backend may
-still run. `terminal_known` records whether the adapter knows its terminal
-disposition. `backend_end_ns` records a known backend end in the declared clock
-domain and `confirmed_ns` records when evidence was obtained. Either timestamp
-can remain null. Later confirmation belongs in a separate reconciliation
-record referring to the same attempt. Actual use remains null until measured.
+## 时间与订阅
 
-## JSON Schema
+每次更新都要提供目录使用的 `clock_id` 和同一时间原点下的整数纳秒。跨进程使用时应明确主机、启动域和时钟类型。
 
-Import `hardware_schema` from `agent_scheduler.hardware`. Calling
-`hardware_schema()` returns a JSON-serializable Draft 2020-12 document for the
-contract models. Pass a class, such as `hardware_schema(PoolInfo)`, to select
-one root. Definitions and required properties follow the same dataclass field
-annotations and defaults used at construction. Constructors also check domain
-rules such as required LLM deployment fields and positive operation timeouts.
+- 时间无效、来自其他时钟域或指向未来时抛出错误。
+- 旧观测和发往已更换实例的指标返回 `false`。成功更新返回 `true`。时间戳相同按目录接收顺序处理。目录存续期间不能重新启用已退役的实例 ID。
+- 观测年龄按过去的整毫秒计算。在运行中的 asyncio 事件循环内注册订阅，目录将回调安排到该循环。回调应尽快返回，收到通知后重新读取快照。已关闭的循环不再接收事件。
+
+## 从操作到终态
+
+[Operation](../src/agent_scheduler/hardware/contracts.py) 标识任务、操作、尝试和目标池。GPU 推理使用 `gpu`，包括目标仍标为 `llm` 的旧池。CPU、检索和 IO 各有类型。提示 token 和生成选项放在载荷中，需求描述资源，依赖列出前置操作，`timeout_s` 限制客户端等待时间。
+
+执行适配器按预期实例提交，并通过 `unapplied_controls` 说明无法施加的控制。每次尝试产生一份客户端终态 `ExecutionRecord`。
+
+| 字段 | 含义 |
+|---|---|
+| `end_ns` | 客户端结束。超时或取消时后端可能仍在运行 |
+| `terminal_known` | 适配器能否确认后端终态 |
+| `backend_end_ns` | 后端在所声明时钟域中的实际结束时刻，未知可为空 |
+| `confirmed_ns` | 取得确认依据的时刻，未知可为空 |
+
+实际使用量在测得前保持为空。后续确认通过引用同一尝试的独立核销记录表达。释放与后继放行条件见[操作生命周期](decisions/0002-operation-lifecycle.md)。
+
+## 导出 JSON Schema
+
+从 `agent_scheduler.hardware` 导入 `hardware_schema`。`hardware_schema()` 返回可序列化的 Draft 2020-12 文档。传入模型类型，例如 `hardware_schema(PoolInfo)`，即可指定根类型。定义与必填属性来自数据类的类型标注和默认值。构造函数还会检查推理部署字段、正数超时等业务约束。

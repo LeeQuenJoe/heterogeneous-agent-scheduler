@@ -1,25 +1,27 @@
-# Deployment preflight
+# 只读部署预检
 
-`python -m agent_scheduler.measurement preflight OUTPUT` performs read-only host, GPU and local HTTP observations. It never starts vLLM, submits inference, changes a cgroup, or releases a reservation. This standalone check is not yet wired into an adapter or admission gate.
+`python -m agent_scheduler.measurement preflight OUTPUT` 在 Linux 上读取主机、GPU 和本机 HTTP 服务的状态，并写出核查材料。该命令不会启动 vLLM、提交推理、修改 cgroup 或释放预留。即使所有声明都匹配，单靠这些信息也不能确定哪个进程在使用哪张卡。实机执行另有[实例归属与就绪检查](owned-gpu-smoke.md#实例归属与就绪检查)。
 
-Required arguments are `--expected-boot-id`, `--expected-gpu-uuid` and `--expected-model`. `--base-url` defaults to `http://127.0.0.1:8000`; only HTTP origins using the explicit loopback addresses `127.0.0.1` and `::1` are supported. Credentials, non-root base paths, proxies and redirects are rejected or disabled. No hostname resolution is needed. Each HTTP probe has a parent-side wait deadline (default 2 seconds) enforced by a dedicated child process, and a response-size limit (default 65,536 bytes; maximum 1 MiB). Cleanup terminates only that child, with bounded waits and a kill fallback. GPU queries have their own subprocess timeout. Process startup and up to approximately 0.5 seconds of cleanup are outside the HTTP wait deadline. GPU and the two HTTP observations run sequentially; there is no single whole-preflight deadline.
+## 输入与观测
 
-The check reads Linux host and boot identity, GPU UUID/name/driver, `/health` and `/v1/models`. Every observation carries collection timestamps in the local monotonic domain; missing facts remain null and errors are retained. `/health` must return HTTP 200. The expected model must appear in a structurally valid `/v1/models` response.
+- 必填 `--expected-boot-id`、`--expected-gpu-uuid`、`--expected-model`。输出目录须尚不存在。
+- `--base-url` 默认 `http://127.0.0.1:8000`，只接受明确使用 `127.0.0.1` 或 `::1` 的 HTTP 源。禁用主机名解析、代理和重定向，拒绝凭据与非根路径。
+- `--engine-config PATH` 可提供 JSON 对象，声明 `max_num_seqs`、`max_num_batched_tokens` 和 KV 池等启动配置。工具保存声明并计算指纹，不从引擎验证这些设置。
+- 依次读取主机与启动标识、GPU UUID、名称和驱动，再查 `/health` 和 `/v1/models`。健康检查要求 HTTP 200，模型列表须结构有效并包含期望模型。观测记录本地单调时钟时间，缺失信息保留 `null` 和错误原因。
 
-## Interpretation
+每次 HTTP 探测使用独立子进程，父进程等待时间默认 2 秒。响应体默认最多 65,536 字节，上界为 1 MiB。超限时拒绝响应，不能靠截断内容判定成功。超时只清理本次探测子进程，先尝试终止，必要时强制结束。进程启动与约半秒以内的清理另计。GPU 查询另设超时，整个预检没有统一的总截止时间。
 
-- `bindings` reports boot, GPU and model matching separately: true means an observed match, false means an observed mismatch, and null means unavailable evidence.
-- `binding_matches` requires all three observed matches. It does not include service health, which has a separate `service_healthy` field.
-- `execution_ready` remains false in this version. A model ID and successful health response do not identify a service process or establish which GPU that process uses. `instance_id`, actual `deployment_key` and `engine_config_observed` therefore remain null. `instance_identity_unverified` explains this remaining requirement.
-- `require_ready` fails closed, including if passed a fabricated ready report. Verified service-instance binding is not implemented yet.
-- `declared_configuration_key` hashes the canonical requested specification: URL, expected boot/GPU/model and declared restart configuration. It identifies declared intent, not a live service instance or verified deployment.
+## 读懂报告
 
-`--engine-config PATH` accepts a JSON object containing declared engine restart settings, such as `max_num_seqs`, `max_num_batched_tokens` or KV pool configuration. The original declaration is saved and fingerprinted. This step does not observe or validate those settings against the engine.
+| 字段 | 含义 |
+|---|---|
+| `bindings` | 启动域、GPU 和模型分别给出匹配 `true`、不匹配 `false` 或无证据 `null` |
+| `binding_matches` | 三项均匹配才为真，健康状态另看 `service_healthy` |
+| `declared_configuration_key` | 对 URL、预期启动域、GPU、模型和启动配置的规范化声明计算指纹 |
+| `execution_ready` | 此命令固定返回 `false`。`instance_identity_unverified` 表明实例归属尚无证据，`instance_id`、实际 `deployment_key` 与 `engine_config_observed` 保持为空 |
 
-## Evidence and failure behavior
+`require_ready` 会拒绝未经验证的报告，包括手工把就绪字段改为真的报告。命令在 `not_ready` 时退出码为 1，包括服务按预期尚未启动的情况。输入或输出错误返回 2。身份匹配结果仍可从报告读取。
 
-OUTPUT must not exist. The directory contains `requested-deployment.json`, `observations.json` and `preflight.json`. HTTP bodies within the size limit are saved as base64 in observations so model parsing can be audited. Oversized bodies are rejected without storing a truncated value as a successful response. Policy parameters are saved in the report.
+## 保存的证据
 
-The CLI exits 1 for `not_ready`, including expected absence of a service, and exits 2 for input/output errors. Successful identity matching is available in the report even when service-instance evidence prevents readiness. Existing `simulate`, `probe`, `validate` and the original configuration CLI retain their behavior.
-
-The preflight tests use synthetic host/GPU facts and a local test HTTP server. They cover matching declarations, each identity mismatch, absent services, response-size bounds, total timeout, redirect refusal, local-only enforcement at library entry points, configuration fingerprinting and exclusive evidence output. Live WSL verification is kept separately under ignored `runs/` and `artifacts/` paths.
+`requested-deployment.json` 保存声明，`observations.json` 保存观测和限额内的 Base64 响应体，`preflight.json` 保存判定与采集参数。[预检实现](../src/agent_scheduler/measurement/preflight.py)的离线测试使用合成身份和本机测试服务器，检查不匹配、服务缺失、大小与超时、重定向、地址限制、指纹和目录独占。实机材料单独保存。

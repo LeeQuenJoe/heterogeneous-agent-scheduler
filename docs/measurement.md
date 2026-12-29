@@ -47,6 +47,8 @@ joint-smoke 使用与 gpu-smoke 相同的身份、模型和工具链参数；增
 
 ## 样本来源与追踪关联
 
+启用采集时，运行器先读取一次引擎指标，再启动后台循环。每轮等待 200 ms 后刷新 CPU 观测并读取引擎指标。GPU 准入通过 `visible_engine` 取得当时已发布的样本。相邻请求可能引用同一条样本，短请求也可能完全落在两次采样之间。详见[四层采样设计](architecture.md#采样与资源观测)和[单请求运行证据](owned-gpu-smoke.md#采样与清理证据)。
+
 样本序列在各采样来源内计数，因此 samples 的键为 run_id、scope、pool_id、instance_id、collection_seq。scope 区分设备、引擎和请求阶段计时，避免独立采样器从 1 开始编号时发生冲突。投影同时保留 task_id、call_id、attempt_id 与可空的 trace_id、request_id、raw_file、timing_semantics。旧记录没有这些字段时，投影填 null 并写入缺失原因。
 
 请求追踪在运行结束前以 engine_request_timing 样本保存。其 collect_start_ns/collect_end_ns 是本地读取追踪摘要的时间；source_observed_ns 为 null。三段引擎耗时保留秒单位，不能替代单调时钟上的绝对阶段边界。该样本在请求完成后才可见，离线决策校验要求引用样本的接收时间不晚于决策发生时间，禁止把结束后的追踪用于准入快照。
@@ -68,7 +70,7 @@ replay.py 从原始事件重建任务区间、调用区间、依赖边、等待�
 .venv/bin/python -m agent_scheduler.measurement project runs/templates-new artifacts/tables-new
 ```
 
-benchmark_pipeline.py 将事件记录、周期资源采样和请求追踪共同作为 ON 条件。预先固定的十二对实验使用相同任务、模型、资源上限和安全监控，每个条件重新启动引擎并预热一次。主指标从工作负载开始计时，到所有任务终止；最终 flush、追踪排空和关闭耗时单列。实验设计、每次请求响应和统计结果保存在独立目录中，计算方法见 measurement-pipeline-overhead.md。完成这些功能验证后，性能门槛和 Perfetto 界面验收仍按各自证据判定。
+benchmark_pipeline.py 将事件记录、周期资源采样和请求追踪共同作为 ON 条件。预先固定的十二对实验使用相同任务、模型、资源上限和安全监控，每个条件重新启动引擎并预热一次。主指标从工作负载开始计时，到所有任务终止；最终 flush、追踪排空和关闭耗时单列。实验设计、每次请求响应和统计结果保存在独立目录中，计算方法见[完整开销协议](measurement-pipeline-overhead.md)。完成这些功能验证后，性能门槛和 Perfetto 界面验收仍按各自证据判定。
 
 ## 硬件向上接口与实时看板
 
@@ -76,7 +78,7 @@ hardware/contracts.py 定义可序列化的资源、操作和执行回执，hard
 
 hardware_runtime.py 将这些接口接到已有 HTTP 和 CPU cgroup 执行机制。CPU 池实例标识对应本次执行器进程；每个工具的 systemd 单元、PID 和 cgroup 路径另存执行证据。GPU 容量来自本次服务启动日志，KV 块大小进入显式启动配置；策略预算与实际容量分别记录。准入按块预留后提交，端口不会再次改写冻结参数。
 
-开启采集时，引擎指标在后台周期采集，并同时发布到目录与事件日志。准入引用已经完成并收到的最近观测，不在每次准入时抓取指标。采样任务仍与运行器同进程，文件写入和阻塞读取使用线程。
+每轮引擎采样先记录事件，再把读数和事件编号发布到资源目录。刷新协程与运行器共享事件循环。引擎 HTTP 读取由独立子进程执行，采集器的批量文件写入与刷写由工作线程执行。
 
 运行中原子更新 live-state.json，另保存 hardware-execution-records.json。看板默认只读，直接读取快照。
 
@@ -87,7 +89,7 @@ hardware_runtime.py 将这些接口接到已有 HTTP 和 CPU cgroup 执行机制
 
 看板只监听 127.0.0.1。远程使用 SSH 本地转发后打开 http://localhost:18760/；本地转发的监听地址由 SSH 环境决定。页面区分实时、过期、断连与已结束的最终快照。任务依赖、等待、资源实测、预留账本和控制上限分别展示，原始标识放在可展开详情中。
 
-独立服务启动前要求温度低于 80°C，运行中采样的默认停止阈值为 90°C，可通过 --temperature-stop-c 降低，参数必须处于 (0,90]，实际值进入 manifest 和配对设计。停止线不同的运行不能混入同一配对实验。完整采集开销尚待正式配对验收。
+独立服务启动前要求温度低于 80°C，运行中采样的默认停止阈值为 90°C，可通过 --temperature-stop-c 降低，参数必须处于 (0,90]，实际值进入运行清单。直接调用 Python 函数时，请按[完整开销协议](measurement-pipeline-overhead.md)显式传入阈值并核对设计清单。停止线不同的运行不能混入同一配对实验。完整采集开销尚待正式配对验收。
 
 运行器与看板同时开启控制时，可调整 gpu.max_inflight，详见[运行时控制](runtime-controls.md)。
 
