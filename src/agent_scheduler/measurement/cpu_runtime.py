@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import sys
 import time
@@ -95,6 +96,8 @@ async def run_cpu_attempt(
     attempt_id: int = 0,
     mode: str = "ok",
     work: str = "bounded_loop",
+    document: str | None = None,
+    corpus: str | None = None,
     cpu_quota: int = 50,
     control_version: int = 0,
 ) -> dict[str, Any]:
@@ -105,7 +108,16 @@ async def run_cpu_attempt(
     """
     if mode not in MODES or clock_id != identity()["clock_id"]:
         raise ValueError("local monotonic clock and a supported CPU mode required")
-    if work not in ("bounded_loop", "compile_test", "parse") or cpu_quota not in (50, 100):
+    if (document is not None) != (work == "document") or (
+        document is not None and (not document.strip() or len(document.encode()) > 12000)
+    ):
+        raise ValueError("invalid document input")
+    if corpus is not None and (document is None or len(corpus.encode()) > 256000):
+        raise ValueError("expected a bounded reference corpus for document analysis")
+    if work not in ("bounded_loop", "compile_test", "parse", "document") or cpu_quota not in (
+        50,
+        100,
+    ):
         raise ValueError("unsupported CPU workload or quota")
     unit = f"measurement-cpu-{uuid.uuid4().hex}.service"
     sequence = 0
@@ -228,6 +240,9 @@ async def run_cpu_attempt(
             )
             initial = await sample() if emit is not None else None
             writer.write(b"go\n")
+            if document is not None:
+                raw = document if corpus is None else dict(document=document, corpus=corpus)
+                writer.write((json.dumps(raw, ensure_ascii=False) + "\n").encode())
             await writer.drain()
             running = await receipt("running")
             work_result = None
@@ -250,11 +265,31 @@ async def run_cpu_attempt(
             else:
                 computed = await receipt("computed")
                 work_result = computed["work_result"]
-                expected_result = {
-                    "parse": {"pages": 1500, "scheduling_count": 36000},
-                    "compile_test": {"assertions_passed": 3},
-                    "bounded_loop": {},
-                }[work]
+                if document is not None:
+                    ends = work_result.get("ends")
+                    if not (
+                        isinstance(ends, list)
+                        and 1 <= len(ends) <= 8
+                        and ends[-1] == len(document)
+                        and all(
+                            type(x) is int and 0 < x - y <= 480 for y, x in zip([0, *ends], ends)
+                        )
+                    ):
+                        raise RuntimeError("CPU document offsets mismatch")
+                    expected_result: dict[str, Any] = dict(
+                        ends=ends, sha256=hashlib.sha256(document.encode()).hexdigest()
+                    )
+                    if corpus is not None:
+                        related = work_result.get("related")
+                        if not isinstance(related, list) or len(related) != len(ends):
+                            raise RuntimeError("reference count mismatch")
+                        expected_result["related"] = related
+                else:
+                    expected_result = {
+                        "parse": {"pages": 1500, "scheduling_count": 36000},
+                        "compile_test": {"assertions_passed": 3},
+                        "bounded_loop": {},
+                    }[work]
                 if computed["pid"] != pid or work_result != expected_result:
                     raise RuntimeError("CPU worker result mismatch")
             # The worker is blocked on finish, so the dedicated cgroup still exists.
@@ -332,6 +367,11 @@ async def run_cpu_attempt(
                     work=work,
                     work_result=work_result,
                     worker_started_ns=running["t_ns"],
+                    **(
+                        {"worker_computed_ns": computed["t_ns"]}
+                        if corpus is not None and mode != "cancel"
+                        else {}
+                    ),
                     **accounting,
                 ),
             )

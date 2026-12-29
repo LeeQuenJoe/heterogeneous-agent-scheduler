@@ -76,7 +76,17 @@ def main() -> None:
     gpu.add_argument("--enable-controls", action="store_true")
     gpu.add_argument("--initial-gpu-max-inflight", type=int, default=1)
     gpu.add_argument("--gpu-max-inflight-ceiling", type=int, default=4)
+    gpu.add_argument(
+        "--metrics-mode",
+        choices=("legacy", "oneshot", "persistent"),
+        default="legacy",
+        help="OBS-01 transport for instrumented templates only",
+    )
     args = parser.parse_args()
+    if getattr(args, "metrics_mode", "legacy") != "legacy" and (
+        args.command != "templates" or args.no_instrumentation
+    ):
+        parser.error("metrics-mode requires instrumented templates")
     if args.command == "pipeline-overhead" and (
         args.enable_controls
         or args.initial_gpu_max_inflight != 1
@@ -122,6 +132,7 @@ def main() -> None:
                     initial_gpu_max_inflight=args.initial_gpu_max_inflight,
                     gpu_max_inflight_ceiling=args.gpu_max_inflight_ceiling,
                     instrumentation=not args.no_instrumentation,
+                    metrics_mode=args.metrics_mode,
                     request_tracing=args.request_tracing,
                 )
             )

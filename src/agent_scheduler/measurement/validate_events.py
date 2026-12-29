@@ -543,6 +543,7 @@ def validate_decisions(rows: list[Record], declarations: list[Record]) -> list[s
             if isinstance(initial, dict):
                 for knob, resource in (
                     ("gpu.max_inflight", "gpu_slots"),
+                    ("cpu.max_inflight", "cpu_slots"),
                     ("gpu.kv_budget_tokens", "kv_tokens"),
                 ):
                     if knob in initial:

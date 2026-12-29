@@ -138,3 +138,38 @@ class InflightControlTests(unittest.IsolatedAsyncioTestCase):
                 response = await exchange(json.dumps(self.command(1)).encode())
                 self.assertEqual(response["status"], "effective")
             self.assertFalse(path.exists())
+
+    async def test_rotation_respects_task_fifo_and_waits_for_budget(self):
+        gate = InflightControl(
+            "run", 2, 2, 128, self.ledger, self.emit, self.stopped, rotation=("a", "b", "c")
+        )
+        order = []
+
+        async def submit(t, k, demand):
+            async with gate.admission(demand, {"task_id": t, "call_id": k}):
+                order.append(k)
+                self.ledger[k] = {"gpu_slots": 1, "kv_tokens": demand}
+
+        async def free(k):
+            del self.ledger[k]
+            await gate.released(k)
+            await asyncio.sleep(0)
+
+        await submit("a", "a1", 64)
+        await submit("a", "a2", 64)
+        jobs = [
+            asyncio.create_task(submit(*args))
+            for args in [("a", "a3", 16), ("c", "c1", 16), ("b", "b1", 96), ("b", "b2", 16)]
+        ]
+        await asyncio.sleep(0)
+        await free("a1")
+        self.assertEqual(order, ["a1", "a2"])
+        await free("a2")
+        await asyncio.sleep(0)
+        self.assertEqual(order, ["a1", "a2", "b1", "c1"])
+        await free("b1")
+        await free("c1")
+        await asyncio.wait_for(asyncio.gather(*jobs), 1)
+        self.assertEqual(order[-2:], ["a3", "b2"])
+        with self.assertRaises(ValueError):
+            await submit("outside", "other", 16)

@@ -236,6 +236,8 @@ class HardwareRuntime:
         work: str,
         cpu_quota: int,
         control_version: int = 0,
+        document: str | None = None,
+        corpus: str | None = None,
     ) -> Row:
         evidence: dict[str, Any] = {}
         op = Operation(
@@ -244,7 +246,12 @@ class HardwareRuntime:
             task_id=task_id,
             op_id=call_id,
             attempt_id=0,
-            payload={"work": work, "cpu_quota": cpu_quota},
+            payload={
+                "work": work,
+                "cpu_quota": cpu_quota,
+                **({"corpus": corpus} if corpus is not None else {}),
+                **({"document": document} if document is not None else {}),
+            },
         )
         terminal_event: Row | None = None
 
@@ -298,6 +305,8 @@ class HardwareRuntime:
                 task_id=task_id,
                 call_id=call_id,
                 work=work,
+                **({"corpus": op.payload["corpus"]} if corpus is not None else {}),
+                **({"document": op.payload["document"]} if document is not None else {}),
                 cpu_quota=cpu_quota,
                 control_version=control_version,
             )
@@ -333,6 +342,12 @@ class HardwareRuntime:
         ):
             raise RuntimeError(record.error)
         return result
+
+    def completed_record(self, call_id: str) -> ExecutionRecord:
+        op, task, _ = self.attempts[(call_id, 0)]
+        if not task.done():
+            raise RuntimeError("operation pending")
+        return task.result()
 
     def client_status(self, call_id: str) -> str:
         attempt = self.attempts.get((call_id, 0))

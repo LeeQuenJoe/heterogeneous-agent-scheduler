@@ -14,6 +14,7 @@ from typing import Any
 from . import hardware_runtime, owned_gpu_smoke
 from .collector import Collector
 from .cpu_runtime import run_cpu_attempt
+from .sampling import SamplingStats
 from .templates import make_task
 
 
@@ -31,6 +32,7 @@ async def execute(
     gpu_call: Callable[..., Awaitable[bool]],
     stopped: asyncio.Event,
     ledger: dict[str, dict[str, int]],
+    stats: SamplingStats | None = None,
 ) -> dict[str, Any]:
     proofs: dict[str, str] = {}
     proof_sequences: dict[str, int] = {}
@@ -250,10 +252,14 @@ async def execute(
         await emit("task_ended", {"status": "ok" if ok else "unknown"}, task_id=task["task_id"])
         return ok
 
+    if stats:
+        stats.mark("start")
     started = time.monotonic_ns()
     try:
         outcomes = await asyncio.gather(*(task_run(task) for task in tasks), return_exceptions=True)
         ended = time.monotonic_ns()
+        if stats:
+            stats.mark("end")
         foreground = ended - started
         if collector is not None:
             await collector.flush()
@@ -286,6 +292,7 @@ async def run(
         dict(row, task_id=task["task_id"], attempt_id=0) for task in tasks for row in task["calls"]
     ]
     observed: dict[str, Any] = {}
+    stats = SamplingStats() if options.get("metrics_mode", "legacy") != "legacy" else None
 
     async def workload(
         collector: Collector | None,
@@ -294,12 +301,13 @@ async def run(
         stopped: asyncio.Event,
         ledger: dict[str, dict[str, int]],
     ) -> bool:
-        observed.update(await execute(tasks, collector, clock, gpu_call, stopped, ledger))
+        observed.update(await execute(tasks, collector, clock, gpu_call, stopped, ledger, stats))
         return bool(observed["complete"])
 
     result = await owned_gpu_smoke.run(
         output,
         workload=workload,
+        sampling_stats=stats,
         manifest_calls=calls,
         scope="controlled_static_T1_T4_v1",
         workload_tasks=True,
