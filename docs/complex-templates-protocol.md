@@ -1,52 +1,36 @@
-# Hardware validation with paired static T1–T4 workloads
+# T1–T4 静态混合负载的配对验证
 
-The experiment runner supplies these workloads directly to exercise hardware interfaces, admission, accounting and trace collection before an Agent application exists. The runner fixes dependencies in advance. A successful run provides no evidence of model-driven tool selection or application-level output quality.
+实验编排层直接投递预先声明的调用，用来验证硬件接口、准入、资源记账和追踪。T1 只有一次推理。T2 在推理之间插入定时 IO。T3 交替执行推理和固定 CPU 工具。T4 先解析，再发出多个推理分支，等全部成功后汇总。合成提示词和工具输入不消费模型实际输出。
 
-Two frozen seeds (61831 and 72467) each generate eight tasks, two per template.
-The same ordered tasks and zero arrival offsets are reused across all four
-conditions within a seed. T1 is one model call; T2 alternates calls and timer IO;
-T3 alternates model calls and fixed CPU tools; T4 parses, fans out, and joins
-all model branches. The template context scale is 512 with a 32-token prompt
-floor. The plan records the exact graph, token demands and IO timers before launch.
-The static prompt token IDs and fixtures do not consume generated text.
+## 负载与顺序
 
-| Seed | First | Second | Third | Fourth |
+每个种子生成 8 个任务，每种模板各 2 个。同一种子的四个条件复用相同的任务顺序和为零的到达偏移。模板上下文尺度为 512，提示长度至少为 32 个 token。计划在启动前保存完整依赖、token 需求和定时声明。这里的长度与[默认 T4 教程](tutorials/walkthrough-t4.md)不同。
+
+| 种子 | 第一次 | 第二次 | 第三次 | 第四次 |
 |---|---|---|---|---|
 | 61831 | isolated1 | mixed1 | mixed3 | isolated3 |
 | 72467 | isolated3 | mixed3 | mixed1 | isolated1 |
 
-Each cell starts one owned engine, uses one warm-up, fixed CPU capacity,
-tracing, and a fixed GPU admission limit. In isolated cells a task ends before
-the next arrives. Its own siblings can still contend. In mixed cells eight tasks
-are released as a burst. FCFS refers to the host GPU admission gate. vLLM runs
-with max-num-seqs=1 throughout. Host slots measure pending/submitted requests.
-Neither their count nor overlapping client intervals measures simultaneous GPU
-kernel computation.
+每格启动一套独立引擎并预热一次，固定 CPU 容量、请求追踪和 GPU 准入上限。`isolated` 等上一个任务结束再放入下一个，同一任务的分支仍可能竞争。`mixed` 一次放入 8 个任务。末尾数字表示主机侧在途上限。
 
-Run `scripts/complex_templates_v1.py plan --help` for configuration. Supply
-absolute paths, current boot identity and GPU UUID. Inspect plan.json before
-launch. In plan order invoke `scripts/complex_templates_v1.py run CELL --output DIR`
-with the repository Python interpreter. Each invocation enforces its frozen
-source hashes. Stop on any nonzero exit; preserve interrupted and skipped cells.
-No automatic replacement. Entry requires at most 60°C within 180 seconds and
-the runner stops at a sampled 90°C. Monitoring has sampling latency. Operating
-conditions can drift between separate engine instances. Samples across each run
-include startup temperature. Workload memory and engine summaries use the first
-arrival through last completion. Missing observations remain missing.
+先到先服务只描述主机侧 GPU 准入。vLLM 始终使用 `max_num_seqs=1`。在途数表示主机已放行且未释放的尝试，客户端区间重叠也不能证明 GPU 内核同时执行。
 
-Use `python scripts/complex_templates_analysis_v1.py DIR` to emit JSON.
-Per-task latency spans actual arrival to end. Pair by seed, task ID and slot
-limit only across matched deployment, boot, model and GPU. Makespan spans the
-first arrival to last end, including any isolation gaps. Read per-call parent,
-CPU and GPU wait durations independently; ready-to-admitted already includes
-capacity wait. Parent waits on concurrent branches overlap. The parent end spread
-and latest-parent-to-ready describe fan-in. CPU/GPU overlap is the intersection
-of the unions of client sent-to-backend-confirmation intervals. Engine peaks are
-sampled metrics, reservation counts are host ledger amounts, and device memory
-includes other allocations. All summaries exclude invalid runs from pairing.
+## 执行与停止
 
-Two seeds describe graph execution and queueing effects without establishing
-statistical significance or application-level fidelity. Real application fit
-requires independent task traces with tool choice, branch rates, loop lengths,
-token counts, IO, failure and retry behavior. Use those traces to calibrate and
-hold out workloads before validating a dynamic state machine.
+1. 通过 `uv run --locked python scripts/complex_templates_v1.py plan --help` 查看参数。提供绝对路径、当前启动标识和 GPU UUID，用新目录生成并检查 `plan.json`。
+2. 依计划顺序执行 `uv run --locked python scripts/complex_templates_v1.py run CELL --output DIR`。`CELL` 取计划中的运行 ID，`DIR` 指向含计划的目录。每次运行前校验冻结的源码哈希。
+3. 启动前最多等 180 秒，入口读数须不高于 60 °C。运行时采样达到 90 °C 即触发停止。监控存在采样延迟，不同引擎实例之间也可能有环境漂移。
+4. 非零退出即停止整批，保留中断与跳过的条件，不自动替换。每次记录入口温度。负载内的内存和引擎摘要取首次到达到最后完成之间的观测，缺失值保留为空。
+
+## 如何解释结果
+
+用 `uv run --locked python scripts/complex_templates_analysis_v1.py DIR` 生成 JSON。无效运行不参与配对。仅在部署、启动域、模型和 GPU 匹配时，按种子、任务 ID 与在途上限配对。
+
+| 指标 | 计算范围 |
+|---|---|
+| 任务耗时与批次总时长 | 单任务从真实到达到结束。批次从首次到达到最后结束，包含隔离执行时的空隙 |
+| 等待与汇合 | 父依赖、CPU 和 GPU 等待分别看。就绪到准入已经包含容量等待。并列分支的等待会重叠。结合父调用结束时间跨度、最后一个父调用到子调用就绪的间隔解释汇合 |
+| CPU 与 GPU 重叠 | 两类操作分别对客户端发送至后端确认的区间求并集，再对两组并集求交集 |
+| 峰值和占用 | 引擎峰值是采样读数，预留数来自主机账本，设备显存还包括其他分配 |
+
+两个种子可以展示依赖执行和排队现象，无法据此建立统计显著性或证明真实应用代表性。评估动态工作流需要独立的工具选择、分支率、循环次数、token 数、IO、失败与重试记录。用一部分记录校准，再用留出的工作负载验收。
