@@ -35,7 +35,7 @@ diagrams/
 # macOS metadata
 ._*
 
-# Only the reviewed architecture diagram and source are shared
+# Only reviewed architecture diagrams and source are shared
 *.png
 *.jpg
 *.jpeg
@@ -46,6 +46,8 @@ diagrams/
 
 !docs/assets/architecture.svg
 !docs/assets/architecture.puml
+!docs/assets/agent-interface.svg
+!docs/assets/agent-interface.puml
 
 # Machine-specific diagnostic scripts and notes
 /scripts/check_step*.py

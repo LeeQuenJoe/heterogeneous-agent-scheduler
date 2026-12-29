@@ -1,4 +1,4 @@
-"""Serialize FCFS GPU admission and versioned changes to its in-flight limit."""
+"""Serialize FIFO or per-document round-robin GPU admission and versioned limits."""
 
 from __future__ import annotations
 
@@ -31,6 +31,8 @@ class InflightControl:
         ledger: dict[str, Any],
         emit: Emit,
         stopped: asyncio.Event,
+        *,
+        rotation: tuple[str, ...] = (),
     ) -> None:
         check_limits(limit, ceiling)
         self.run_id, self.limit, self.ceiling = run_id, limit, ceiling
@@ -38,24 +40,39 @@ class InflightControl:
         self.stopped = stopped
         self.version = 0
         self.condition = asyncio.Condition()
-        self.queue: deque[object] = deque()
+        if len(set(rotation)) != len(rotation):
+            raise ValueError("duplicate document in rotation")
+        self.rotation = rotation
+        self.cursor = 0
+        self.queue: deque[tuple[object, str]] = deque()
         self.receipts: dict[str, tuple[Row, Row]] = {}
         self.last_cause: tuple[str | None, str] = (None, "gpu_capacity_available")
 
     def used(self, key: str) -> int:
         return sum(entry.get(key, 0) for entry in self.ledger.values())
 
+    def head(self) -> tuple[object, str]:
+        if not self.rotation:
+            return self.queue[0]
+        # Skip idle documents. Keep each document's oldest request first.
+        return min(
+            self.queue, key=lambda x: (self.rotation.index(x[1]) - self.cursor) % len(self.rotation)
+        )
+
     @asynccontextmanager
     async def admission(self, demand: int, fields: Row) -> AsyncIterator[int]:
         if not 0 < demand <= self.kv_budget:
             raise ValueError("GPU call exceeds admission budget")
-        ticket = object()
+        task = fields.get("task_id", "")
+        if self.rotation and task not in self.rotation:
+            raise ValueError("unknown document")
+        ticket = (object(), task)
         async with self.condition:
             self.queue.append(ticket)
             waiting = None
             try:
                 while (
-                    self.queue[0] is not ticket
+                    self.head() is not ticket
                     or self.used("gpu_slots") >= self.limit
                     or self.used("kv_tokens") + demand > self.kv_budget
                 ):
@@ -81,6 +98,8 @@ class InflightControl:
                         caused_by_event_id=cause,
                     )
                 yield self.version
+                if self.rotation:
+                    self.cursor = (self.rotation.index(task) + 1) % len(self.rotation)
             finally:
                 self.queue.remove(ticket)
                 self.condition.notify_all()

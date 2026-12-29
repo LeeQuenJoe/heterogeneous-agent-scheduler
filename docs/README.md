@@ -1,6 +1,6 @@
 # 项目文档索引
 
-上层 Agent 应用尚未开始构建。当前可以从实验编排层直接投递 T1–T4，在应用接入前验证资源端口、执行回执和观测记录。
+[文档分析](workflow.md)从实际文本生成工作流。T1–T4 独立验证资源端口、执行回执和观测记录。
 
 | 你要解决的问题 | 阅读入口 |
 |---|---|
@@ -12,12 +12,16 @@
 
 ## 接口与数据契约
 
+- [Agent 应用接口与 UML](agent-interface.md)说明文档应用怎样声明依赖、提交请求和核对结果。
+
 - [硬件契约](hardware-contract.md)说明资源视图、实例绑定与操作回执。
 - [采集与七表](measurement.md)解释证据来源。字段类型以[随包 Schema](../src/agent_scheduler/measurement/schemas/)为准。
-- [采样架构](architecture.md#采样与资源观测)区分当前的后台刷新和计划中的常驻指标进程。
+- [采样架构](architecture.md#采样与资源观测)说明默认刷新方式、固定周期对照和可选的常驻指标进程。
 - [控制协议](runtime-controls.md)说明并发上限、版本、拒绝与回执。
 
 ## 操作指南
+
+- [在浏览器使用实验台](lab.md)说明 SSH、实验配置、停止与结果查看。
 
 - [开发与测试](development.md) · [迁移环境](migration.md) · [贡献流程](../CONTRIBUTING.md) · [编码 Agent 指南](../AGENTS.md)
 - [只读环境检查](preflight.md) · [独立推理服务的启动与归属](owned-gpu-smoke.md) · [回放](replay.md)

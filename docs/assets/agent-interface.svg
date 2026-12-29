@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1284" width="1320" height="1284" role="img" aria-labelledby="title desc">
+<title id="title">从实验台提交文档任务 · UML 组件图</title><desc id="desc">虚线箭头指向所依赖的组件，空心三角指向会话实现的接口。绿色标出本次新增组件。</desc>
+<defs>
+<marker id="arrow" orient="auto" refX="9" refY="5" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse"><path d="M0 0L9 5L0 10" fill="none" stroke="#395775" stroke-width="2"/></marker>
+<marker id="realize" orient="auto" refX="14" refY="7" markerWidth="16" markerHeight="15" markerUnits="userSpaceOnUse"><path d="M1 1L14 7L1 13Z" fill="white" stroke="#395775" stroke-width="1.6"/></marker>
+</defs>
+<rect width="1320" height="1284" fill="#fff"/>
+<g font-family="PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif">
+<text x="32" y="49" font-size="32" font-weight="700" fill="#243e58">从实验台提交文档任务 · UML 组件图</text>
+<text x="32" y="85" font-size="19" font-weight="400" fill="#243e58">虚线箭头指向所依赖的组件，空心三角指向会话实现的接口。绿色标出本次新增组件。</text>
+<rect x="943" y="23" width="26" height="21" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="979" y="41" font-size="18" font-weight="600" fill="#213f5e">沿用</text>
+<rect x="1059" y="23" width="26" height="21" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<text x="1095" y="41" font-size="18" font-weight="600" fill="#065e46">新增</text>
+<rect x="1175" y="23" width="26" height="21" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<text x="1211" y="41" font-size="18" font-weight="600" fill="#1d508d">调整</text>
+<rect x="32" y="112" width="1256" height="156" fill="#f4f7fb" stroke="#bfccda" stroke-width="1.6"/>
+<text x="52" y="143" font-size="20" font-weight="600" fill="#455e7d">01   实验入口</text>
+<rect x="56" y="160" width="300" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="321" y="174" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="316" y="178" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="316" y="188" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="72" y="193" font-size="20" font-weight="600" fill="#213f5e">Mac 浏览器</text>
+<text x="72" y="225" font-size="18" font-weight="400" fill="#354f69">选择应用、输入和实验参数</text>
+<rect x="442" y="160" width="300" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="707" y="174" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="702" y="178" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="702" y="188" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="458" y="193" font-size="20" font-weight="600" fill="#213f5e">SSH 本地转发</text>
+<text x="458" y="225" font-size="18" font-weight="400" fill="#354f69">连接 WSL 回环地址</text>
+<rect x="828" y="160" width="436" height="84" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="1229" y="174" width="20" height="23" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="1224" y="178" width="10" height="5" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="1224" y="188" width="10" height="5" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<text x="844" y="193" font-size="20" font-weight="600" fill="#065e46">实验台 · agent_scheduler.lab</text>
+<text x="844" y="225" font-size="18" font-weight="400" fill="#354f69">校验参数后启动工作流进程</text>
+<path d="M356 202H442" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M742 202H828" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<rect x="32" y="305" width="848" height="380" fill="#f4f7fb" stroke="#bfccda" stroke-width="1.6"/>
+<text x="52" y="336" font-size="20" font-weight="600" fill="#455e7d">02   应用与工作流 · LangGraph</text>
+<rect x="916" y="305" width="372" height="926" fill="#f4f7fb" stroke="#bfccda" stroke-width="1.6"/>
+<text x="936" y="336" font-size="20" font-weight="600" fill="#455e7d">05   运行证据与复核</text>
+<rect x="482" y="355" width="374" height="84" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="821" y="369" width="20" height="23" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="816" y="373" width="10" height="5" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="816" y="383" width="10" height="5" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<text x="498" y="388" font-size="20" font-weight="600" fill="#1d508d">工作流入口</text>
+<text x="498" y="420" font-size="18" font-weight="400" fill="#354f69">创建任务与会话，启动所选应用</text>
+<rect x="56" y="355" width="356" height="84" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="377" y="369" width="20" height="23" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="372" y="373" width="10" height="5" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="372" y="383" width="10" height="5" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<text x="72" y="388" font-size="20" font-weight="600" fill="#065e46">受信应用注册表</text>
+<text x="72" y="420" font-size="18" font-weight="400" fill="#354f69">Application 声明应用入口</text>
+<path d="M1046 244V287H670V355" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M482 397H412" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<rect x="56" y="541" width="356" height="84" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="377" y="555" width="20" height="23" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="372" y="559" width="10" height="5" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="372" y="569" width="10" height="5" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<text x="72" y="574" font-size="20" font-weight="600" fill="#1d508d">文档导读 · document-v1</text>
+<text x="72" y="606" font-size="18" font-weight="400" fill="#354f69">按实际长度分块，汇总各段摘要</text>
+<rect x="482" y="541" width="374" height="84" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="821" y="555" width="20" height="23" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="816" y="559" width="10" height="5" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<rect x="816" y="569" width="10" height="5" fill="#e0f8ee" stroke="#178261" stroke-width="1.6"/>
+<text x="498" y="574" font-size="20" font-weight="600" fill="#065e46">条件审阅 · review-v1</text>
+<text x="498" y="606" font-size="18" font-weight="400" fill="#354f69">CPU 解析一次，模型审阅一次</text>
+<path d="M204 439V541" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M270 439V490H669V541" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<text x="291" y="477" font-size="17" font-weight="400" fill="#243e58">按应用选择一条路径</text>
+<rect x="32" y="727" width="848" height="269" fill="#f4f7fb" stroke="#bfccda" stroke-width="1.6"/>
+<text x="52" y="758" font-size="20" font-weight="600" fill="#455e7d">03   统一调度</text>
+<rect x="56" y="780" width="356" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="377" y="794" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="372" y="798" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="372" y="808" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="72" y="813" font-size="20" font-weight="600" fill="#213f5e">«interface» Scheduler</text>
+<text x="72" y="845" font-size="18" font-weight="400" fill="#354f69">expand · submit · cancel</text>
+<rect x="482" y="780" width="374" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="821" y="794" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="816" y="798" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="816" y="808" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="498" y="813" font-size="20" font-weight="600" fill="#213f5e">调度会话 · Session</text>
+<text x="498" y="845" font-size="18" font-weight="400" fill="#354f69">核验父调用回执，申请执行资源</text>
+<path d="M204 625V780" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M669 625V705H320V780" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M482 822H412" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#realize)"/>
+<rect x="482" y="890" width="374" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="821" y="904" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="816" y="908" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="816" y="918" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="498" y="923" font-size="20" font-weight="600" fill="#213f5e">资源准入</text>
+<text x="498" y="955" font-size="18" font-weight="400" fill="#354f69">检查 CPU 槽、GPU 在途数与 KV 预算</text>
+<path d="M669 864V890" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<text x="58" y="919" font-size="18" font-weight="400" fill="#243e58">只有父调用全部确认成功，</text>
+<text x="58" y="950" font-size="18" font-weight="400" fill="#243e58">会话才允许提交子调用。</text>
+<rect x="32" y="1034" width="848" height="197" fill="#f4f7fb" stroke="#bfccda" stroke-width="1.6"/>
+<text x="52" y="1065" font-size="20" font-weight="600" fill="#455e7d">04   执行适配与硬件</text>
+<rect x="482" y="1104" width="374" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="821" y="1118" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="816" y="1122" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="816" y="1132" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="498" y="1137" font-size="20" font-weight="600" fill="#213f5e">硬件执行端口</text>
+<text x="498" y="1169" font-size="18" font-weight="400" fill="#354f69">绑定实例，返回执行回执</text>
+<rect x="56" y="1104" width="356" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="377" y="1118" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="372" y="1122" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="372" y="1132" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="72" y="1137" font-size="20" font-weight="600" fill="#213f5e">CPU 工具池与 GPU 推理服务</text>
+<text x="72" y="1169" font-size="18" font-weight="400" fill="#354f69">cpu-main · llm-main（vLLM）</text>
+<path d="M669 974V1104" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M482 1146H412" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<rect x="940" y="355" width="324" height="84" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="1229" y="369" width="20" height="23" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="1224" y="373" width="10" height="5" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<rect x="1224" y="383" width="10" height="5" fill="#e8f1ff" stroke="#477cbe" stroke-width="1.6"/>
+<text x="956" y="388" font-size="20" font-weight="600" fill="#1d508d">应用验证器</text>
+<text x="956" y="420" font-size="18" font-weight="400" fill="#354f69">按所选应用复核输入和产物</text>
+<rect x="940" y="541" width="324" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1229" y="555" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="559" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="569" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="956" y="574" font-size="20" font-weight="600" fill="#213f5e">运行记录</text>
+<text x="956" y="606" font-size="18" font-weight="400" fill="#354f69">任务清单、事件与产物</text>
+<rect x="940" y="780" width="324" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1229" y="794" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="798" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="808" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="956" y="813" font-size="20" font-weight="600" fill="#213f5e">采集器</text>
+<text x="956" y="845" font-size="18" font-weight="400" fill="#354f69">记录每次尝试与资源样本</text>
+<rect x="940" y="890" width="324" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1229" y="904" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="908" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="918" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="956" y="923" font-size="20" font-weight="600" fill="#213f5e">七表投影</text>
+<text x="956" y="955" font-size="18" font-weight="400" fill="#354f69">关联任务、操作与资源证据</text>
+<rect x="940" y="1104" width="324" height="84" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1229" y="1118" width="20" height="23" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="1122" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<rect x="1224" y="1132" width="10" height="5" fill="#fff" stroke="#778ba2" stroke-width="1.6"/>
+<text x="956" y="1137" font-size="20" font-weight="600" fill="#213f5e">离线回放</text>
+<text x="956" y="1169" font-size="18" font-weight="400" fill="#354f69">trace.json、summary.json</text>
+<path d="M1160 244V355" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M1102 439V541" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M856 822H940" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M1102 780V625" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M970 890H900V587H940" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<path d="M1102 1104V974" stroke="#395775" stroke-width="2" stroke-dasharray="7 4" fill="none" marker-end="url(#arrow)"/>
+<text x="32" y="1265" font-size="18" font-weight="400" fill="#243e58">若执行终态未知，准入模块会保留预留，直到收到同一次尝试的终态证据。</text>
+</g>
+</svg>

@@ -1,6 +1,6 @@
 # 实验规范
 
-上层 Agent 应用尚未开工。当前按[硬件验证负载协议](complex-templates-protocol.md)运行 T1–T4，检查 CPU 与 GPU 执行、依赖、准入和[运行记录](measurement.md)。两个种子各有四种条件，同一种子的不同条件共享负载，不能当作八个独立样本。
+文档工作流分为单篇 langgraph_document_v1 和多篇 langgraph_document_batch_v1，分别验证。当前按[硬件验证负载协议](complex-templates-protocol.md)运行 T1–T4，检查 CPU 与 GPU 执行、依赖、准入和[运行记录](measurement.md)。两个种子各有四种条件，同一种子的不同条件共享负载，不能当作八个独立样本。
 
 硬件验证、采集开销验收和数据集正式采集应分别记录运行目的。一次模板验证成功只说明对应路径在该条件下通过检查。正式采集前需另行冻结[数据集与评估方案](research/dataset-evaluation.md)。
 

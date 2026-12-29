@@ -30,10 +30,12 @@ from .collector import Collector
 from .control_socket import serve_control
 from .hardware_runtime import HardwareRuntime, active, kv_capacity
 from .inflight_control import InflightControl, check_limits
+from .metrics_worker import MetricsClient
 from .owned_gpu_metrics import engine_metrics
 from .owned_gpu_trace import TraceReceiver
 from .preflight import _NoRedirect
 from .resource_probe import identity
+from .sampling import SamplingStats
 from .validate_run import validate_run
 
 PROMPT = "Count: 1"
@@ -467,7 +469,15 @@ async def record_call(
     ready_emitted: bool = False,
     release_receipt: dict[str, Any] | None = None,
     gate: InflightControl | None = None,
+    prompt_ids: tuple[int, ...] | None = None,
+    completion: dict[str, Any] | None = None,
 ) -> bool:
+    if prompt_ids is not None and (
+        not prompt_ids
+        or len(prompt_ids) != input_tokens
+        or any(type(i) is not int or i < 0 for i in prompt_ids)
+    ):
+        raise ValueError("invalid token IDs")
     reservation = gpu_reservation_id(task_id, call_id, input_tokens)
     prefix = "" if reservation == "r1" else f"{uuid.uuid4().hex}-"
     declared = 1016 if input_tokens is None else input_tokens
@@ -546,7 +556,11 @@ async def record_call(
         )
     request = dict(
         model=served_name,
-        prompt=PROMPT if input_tokens is None else [16] * input_tokens,
+        prompt=list(prompt_ids)
+        if prompt_ids is not None
+        else PROMPT
+        if input_tokens is None
+        else [16] * input_tokens,
         max_tokens=max_tokens,
         temperature=0,
         stream=False,
@@ -639,7 +653,7 @@ async def record_call(
             **terminal,
         ),
     )
-    await emit(
+    end_receipt = await emit(
         "end",
         dict(
             status="ok",
@@ -658,6 +672,12 @@ async def record_call(
     if release_receipt is not None:
         release_receipt.update(receipt)
     balance.pop(reservation)
+    if completion is not None:
+        completion.update(
+            end_event_id=end_receipt["event_id"],
+            text=json.loads(base64.b64decode(response["body_base64"]))["choices"][0]["text"],
+            finish_reason=terminal["finish_reason"],
+        )
     return True
 
 
@@ -666,6 +686,64 @@ def check_port_available(port: int) -> None:
     with socket.socket() as check:
         check.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         check.bind(("127.0.0.1", port))
+
+
+async def watch_temperature(
+    output: Path,
+    gpu_uuid: str,
+    limit: float,
+    stopped: asyncio.Event,
+    done: asyncio.Event,
+    emit: Callable[..., Awaitable[Any]],
+    enabled: bool,
+    clock_id: str,
+) -> None:
+    """Set the stop signal before attempting any failure-path log write."""
+    seq = 0
+    try:
+        with (output / "gpu-status.jsonl").open("a") as stream:
+            while not done.is_set():
+                sample = await asyncio.wait_for(asyncio.to_thread(gpu_status, gpu_uuid), timeout=4)
+                hot = sample["temperature_c"] >= limit
+                if hot:
+                    stopped.set()
+                stream.write(json.dumps(sample) + "\n")
+                stream.flush()
+                if hot:
+                    raise RuntimeError("temperature_stop")
+                seq += 1
+                if enabled:
+                    metrics = {
+                        k: sample[k]
+                        for k in ("temperature_c", "memory_used_mib", "memory_total_mib")
+                    }
+                    await emit(
+                        "sample_collected",
+                        dict(
+                            sample=dict(
+                                pool_id=gpu_uuid,
+                                instance_id=None,
+                                clock_id=clock_id,
+                                scope="gpu_device",
+                                collection_seq=seq,
+                                collect_start_ns=sample["collect_start_ns"],
+                                collect_end_ns=sample["collect_end_ns"],
+                                source_observed_ns=None,
+                                source_seq=None,
+                                metrics=metrics,
+                                metric_validity={k: True for k in metrics},
+                                valid=True,
+                                errors=[],
+                            )
+                        ),
+                    )
+                try:
+                    await asyncio.wait_for(done.wait(), timeout=1)
+                except TimeoutError:
+                    pass
+    except BaseException:
+        stopped.set()
+        raise
 
 
 async def run(
@@ -691,8 +769,18 @@ async def run(
     temperature_stop_c: float = 90,
     enable_controls: bool = False,
     initial_gpu_max_inflight: int = 1,
+    external_stop: asyncio.Event | None = None,
+    document_cpu_slots: int = 1,
+    document_engine_seqs: int = 1,
+    document_order: str = "fifo",
     gpu_max_inflight_ceiling: int = 4,
+    metrics_mode: str = "legacy",
+    sampling_stats: SamplingStats | None = None,
 ) -> dict[str, Any]:
+    if metrics_mode not in ("legacy", "oneshot", "persistent"):
+        raise ValueError("invalid metrics_mode")
+    if metrics_mode != "legacy" and (not instrumentation or not workload_tasks):
+        raise ValueError("OBS-01 requires instrumented template workloads")
     if not 1024 <= port <= 65535 or not 0 < startup_timeout <= 600 or not 0 < request_timeout <= 60:
         raise ValueError("invalid port or bounded timeout")
     if workload is not None and (not manifest_calls or scope == "single_call_smoke"):
@@ -704,11 +792,12 @@ async def run(
         raise ValueError("runtime controls require instrumentation")
     output.mkdir(parents=True, exist_ok=False)
     ident = identity()
-    run_id = "gpu-smoke-" + str(uuid.uuid4())
+    dynamic = scope in {"langgraph_document_v1", "langgraph_document_batch_v1"}
+    run_id = ("doc-" if dynamic else "gpu-smoke-") + str(uuid.uuid4())
     served_name = "measurement-smoke-" + str(uuid.uuid4())
     manifest = dict(
         run_id=run_id,
-        provenance="real_owned_gpu_smoke",
+        provenance="real_document_workflow" if dynamic else "real_owned_gpu_smoke",
         identity=ident,
         calls=manifest_calls
         or [dict(task_id=task_id, call_id="smoke-call", attempt_id=0, kind="gpu", deps=[])],
@@ -716,13 +805,14 @@ async def run(
         scheduler_policy=None,
         admission_mode="conservative_budget",
         performance_evidence=False,
+        metrics_mode=metrics_mode,
         expected_boot=expected_boot,
         gpu_uuid=gpu_uuid,
         startup_timeout_s=startup_timeout,
         request_timeout_s=request_timeout,
         temperature_stop_c=temperature_stop_c,
-        prompt=PROMPT,
-        max_tokens=8,
+        prompt=None if dynamic else PROMPT,
+        max_tokens=None if dynamic else 8,
         request_tracing=request_tracing,
         cuda_home_requested=None if cuda_home is None else str(cuda_home),
     )
@@ -738,6 +828,17 @@ async def run(
         "gpu.max_inflight": initial_gpu_max_inflight,
         "gpu.kv_budget_tokens": 2048 if workload_tasks else 1024,
     }
+    rotation: tuple[str, ...] = ()
+    if dynamic:
+        if document_engine_seqs not in (1, 2):
+            raise ValueError("unsupported engine sequence count")
+        manifest["engine_max_num_seqs"] = document_engine_seqs
+        if document_cpu_slots not in (1, 2) or document_order not in ("fifo", "round_robin"):
+            raise ValueError("invalid document policy")
+        controls["cpu.max_inflight"] = document_cpu_slots
+        manifest["scheduler_policy"] = document_order
+        if document_order == "round_robin":
+            rotation = tuple(t["task_id"] for t in manifest["tasks"])
     manifest["runtime_control"] = dict(enabled=enable_controls, ceiling=gpu_max_inflight_ceiling)
     manifest["initial_controls"] = controls
     save(output / "manifest.json", manifest)
@@ -749,6 +850,8 @@ async def run(
     runtime.controls.update(enabled=enable_controls, ceiling=gpu_max_inflight_ceiling)
     runtime_token = active.set(runtime)
     sampler = None
+    stats = sampling_stats or SamplingStats()
+    client: MetricsClient | None = None
     if collector is not None:
         original_emit = collector.emit
 
@@ -773,7 +876,7 @@ async def run(
             )
         )
 
-    stopped = asyncio.Event()
+    stopped = external_stop if external_stop is not None else asyncio.Event()
     monitoring_done = asyncio.Event()
     monitor_failure: list[str] = []
     process = None
@@ -791,51 +894,20 @@ async def run(
     await emit("run_started", dict(config=manifest, initial_controls=controls))
 
     async def monitor_gpu() -> None:
-        seq = 0
-        with (output / "gpu-status.jsonl").open("a") as stream:
-            while not monitoring_done.is_set():
-                try:
-                    sample = await asyncio.to_thread(gpu_status, gpu_uuid)
-                    stream.write(json.dumps(sample) + "\n")
-                    stream.flush()
-                    if sample["temperature_c"] >= temperature_stop_c:
-                        raise RuntimeError("temperature_stop")
-                    seq += 1
-                    metrics = {
-                        k: sample[k]
-                        for k in ("temperature_c", "memory_used_mib", "memory_total_mib")
-                    }
-                    if instrumentation:
-                        await emit(
-                            "sample_collected",
-                            dict(
-                                sample=dict(
-                                    pool_id=gpu_uuid,
-                                    instance_id=None,
-                                    clock_id=ident["clock_id"],
-                                    scope="gpu_device",
-                                    collection_seq=seq,
-                                    collect_start_ns=sample["collect_start_ns"],
-                                    collect_end_ns=sample["collect_end_ns"],
-                                    source_observed_ns=None,
-                                    source_seq=None,
-                                    metrics=metrics,
-                                    metric_validity={k: True for k in metrics},
-                                    valid=True,
-                                    errors=[],
-                                )
-                            ),
-                        )
-                except Exception as exc:
-                    monitor_failure.append(str(exc))
-                    stream.write(json.dumps(dict(error=str(exc), t_ns=time.monotonic_ns())) + "\n")
-                    stream.flush()
-                    stopped.set()
-                    return
-                try:
-                    await asyncio.wait_for(monitoring_done.wait(), timeout=1)
-                except TimeoutError:
-                    pass
+        try:
+            await watch_temperature(
+                output,
+                gpu_uuid,
+                temperature_stop_c,
+                stopped,
+                monitoring_done,
+                emit,
+                instrumentation,
+                ident["clock_id"],
+            )
+        except BaseException as exc:
+            stopped.set()
+            monitor_failure.append(str(exc) or type(exc).__name__)
 
     try:
         if ident["boot_id"] != expected_boot:
@@ -853,6 +925,8 @@ async def run(
         )
         if workload_tasks:
             argv[argv.index("--max-model-len") + 1] = "2048"
+        if dynamic:
+            argv[argv.index("--max-num-seqs") + 1] = str(document_engine_seqs)
         if trace:
             argv.extend(["--otlp-traces-endpoint", await trace.start()])
             env.update(
@@ -1000,15 +1074,34 @@ async def run(
             None,
             {},
         )
+        if metrics_mode != "legacy":
+
+            def owns_engine() -> bool:
+                return (
+                    owned_listener(port, owner) is not None
+                    and runtime.view.get_state("llm-main").instance_id == owner["instance_id"]
+                )
+
+            client = MetricsClient(
+                port,
+                owner["instance_id"],
+                stopped,
+                owns_engine,
+                persistent=metrics_mode == "persistent",
+            )
+            stats.client = client
         engine_seq = 0
 
         async def sample_engine() -> dict[str, Any]:
             nonlocal engine_seq
-            if stopped.is_set() or owned_listener(port, owner) is None:
+            if client is None and (stopped.is_set() or owned_listener(port, owner) is None):
                 raise RuntimeError("ownership_or_safety_check_failed")
             engine_seq += 1
             seq = engine_seq
-            raw = await exchange(f"http://127.0.0.1:{port}/metrics", None, 2, stopped)
+            if client is None:
+                raw = await exchange(f"http://127.0.0.1:{port}/metrics", None, 2, stopped)
+            else:
+                raw = await client.read()
             save(output / f"engine-metrics-{seq}.json", raw)
             text = ""
             if raw["status"] == 200 and not raw["error"]:
@@ -1034,6 +1127,11 @@ async def run(
                 valid=not errors,
                 errors=errors,
             )
+            if client is not None:
+                client.check()
+                if time.monotonic_ns() - raw["sent_ns"] >= 2_000_000_000:
+                    stopped.set()
+                    raise TimeoutError("metrics_publish_deadline")
             receipt: dict[str, Any] = await emit("sample_collected", dict(sample=sample))
             runtime.catalog.update_metrics(
                 "llm-main",
@@ -1093,9 +1191,18 @@ async def run(
                 "cpu-main", cpu_instance, metrics, end, ident["clock_id"], receipt.get("event_id")
             )
 
+        async def tick() -> dict[str, Any]:
+            nonlocal latest
+            await refresh_cpu()
+            latest = await sample_engine()
+            return latest
+
         async def refresh() -> None:
             nonlocal latest
             try:
+                if client is not None:
+                    await stats.drive(tick, stopped)
+                    return
                 while True:
                     await asyncio.sleep(0.2)
                     if stopped.is_set():
@@ -1118,7 +1225,9 @@ async def run(
                 stopped.set()
 
         async def visible_engine() -> dict[str, Any]:
-            if owned_listener(port, owner) is None:
+            if client is not None:
+                client.check()
+            elif owned_listener(port, owner) is None:
                 stopped.set()
                 raise RuntimeError("ownership_or_safety_check_failed")
             assert latest is not None
@@ -1137,6 +1246,7 @@ async def run(
             ledger,
             emit,
             stopped,
+            rotation=rotation,
         )
 
         async def submit_gpu(
@@ -1148,8 +1258,12 @@ async def run(
             task_id: str = task_id,
             input_tokens: int | None = None,
             max_tokens: int = 8,
+            prompt_ids: tuple[int, ...] | None = None,
+            completion: dict[str, Any] | None = None,
         ) -> bool:
             nonlocal attempted, gpu_success
+            if prompt_ids is not None and not instrumentation:
+                raise ValueError("workflow requires instrumentation")
             if (task_id, call_id) in attempted:
                 raise RuntimeError("single owned GPU call already attempted")
             attempted.add((task_id, call_id))
@@ -1258,6 +1372,8 @@ async def run(
                 ready_emitted=True,
                 release_receipt=release_receipt,
                 gate=gate,
+                prompt_ids=prompt_ids,
+                completion=completion,
             )
             if call_success:
                 successful.add((task_id, call_id))
@@ -1309,6 +1425,13 @@ async def run(
         if sampler is not None:
             sampler.cancel()
             await asyncio.gather(sampler, return_exceptions=True)
+        if client is not None:
+            try:
+                await client.close()
+                save(output / "metrics-sampling.json", stats.report())
+            except Exception as exc:
+                monitor_failure.append(f"metrics_cleanup: {exc}")
+                stopped.set()
         if process is not None and owner is not None:
             cleanup = await asyncio.to_thread(stop_owned, process, owner)
             save(output / "cleanup.json", cleanup)

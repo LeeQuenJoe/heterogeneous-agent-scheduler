@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>文档分析 · 调度对照</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f2f5f8;
+      color: #172f44;
+      font:
+        14px/1.55 -apple-system,
+        BlinkMacSystemFont,
+        "PingFang SC",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 18px;
+    }
+    header,
+    nav,
+    .flex {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0 auto 0 0;
+      font-size: 23px;
+      letter-spacing: 0.03em;
+    }
+    small,
+    p {
+      color: #485f75;
+    }
+    p {
+      margin: 7px 0 12px;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #c9d5df;
+      background: white;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible {
+      background: #eaf1fb;
+    }
+    #play {
+      background: #153d62;
+      color: white;
+      min-width: 72px;
+    }
+    input {
+      min-width: 80px;
+      flex: 1;
+      accent-color: #143f69;
+    }
+    .card,
+    nav {
+      background: white;
+      border-radius: 13px;
+      border: 1px solid #dce4ed;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    #stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    #stats b {
+      display: block;
+      font-size: 18px;
+    }
+    .board {
+      overflow-x: auto;
+    }
+    #tracks {
+      min-width: 610px;
+      position: relative;
+    }
+    .r {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      padding: 0;
+      gap: 0;
+      border: 0;
+      background: none;
+      border-radius: 4px;
+      height: 27px;
+      line-height: 1.2;
+      text-align: left;
+    }
+    .r.active {
+      background: #eaf1fb;
+    }
+    .r.group {
+      margin-top: 5px;
+      border-top: 1px solid #e5edf4;
+    }
+    .l {
+      width: 120px;
+      padding-left: 7px;
+      font-size: 13px;
+    }
+    .track {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(90deg, #e0e8ef 1px, transparent 1px) 0 0/20%
+        100%;
+    }
+    .bar {
+      position: absolute;
+      border-radius: 3px;
+      top: 6px;
+      height: 15px;
+      min-width: 1px;
+    }
+    .t {
+      position: absolute;
+      top: 5px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .cpu {
+      background: #108578;
+    }
+    .gpu {
+      background: #3566b9;
+    }
+    .q {
+      background: repeating-linear-gradient(
+        120deg,
+        #f5d18a 0 4px,
+        #fce8bf 4px 7px
+      );
+    }
+    .life {
+      background: #cad8e5;
+      height: 6px;
+      top: 10px;
+    }
+    .mark {
+      border-bottom: 2px solid #233c58;
+      height: 20px;
+      border-radius: 0;
+      top: 4px;
+    }
+    .sw {
+      display: inline-block;
+      width: 19px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+    }
+    .flex {
+      font-size: 13px;
+      gap: 16px;
+    }
+    #line {
+      position: absolute;
+      top: 22px;
+      bottom: 0;
+      width: 2px;
+      background: #bf3b46;
+      pointer-events: none;
+    }
+    #info b {
+      font-size: 16px;
+    }
+    #info {
+      min-height: 99px;
+    }
+    #info div {
+      margin-top: 4px;
+    }
+    #docs {
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    #stamp {
+      font-size: 13px;
+    }
+    #next {
+      margin-left: auto;
+    }
+    footer {
+      font-size: 12px;
+      color: #465c70;
+    }
+    @media (max-width: 710px) {
+      main {
+        padding: 8px;
+      }
+      #stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 6px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      .card {
+        padding: 8px;
+      }
+      #stats b {
+        font-size: 15px;
+      }
+      .flex {
+        gap: 7px;
+      }
+      #stamp {
+        width: 100%;
+      }
+    }
+    #compare {
+      min-width: 690px;
+    }
+    #summary {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    #summary td,
+    #summary th {
+      padding: 7px 6px;
+      text-align: right;
+      border-bottom: 1px solid #e2e9ef;
+    }
+    #summary tr.focus {
+      background: #e8f2ff;
+    }
+    #summary td:first-child,
+    #summary th:first-child {
+      text-align: left;
+    }
+    #summary button {
+      font-size: 13px;
+      padding: 3px 8px;
+    }
+    .overview {
+      display: flex;
+      padding: 4px 0;
+      border-top: 1px solid #e3eaf0;
+      align-items: center;
+    }
+    .overview .l {
+      flex: none;
+      display: block;
+      font-weight: bold;
+    }
+    .lanes {
+      flex: 1;
+      position: relative;
+      height: 89px;
+      border-right: 1px solid #e3eaf0;
+      cursor: crosshair;
+    }
+    .lanes span {
+      position: absolute;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 11px;
+      text-align: center;
+      line-height: 16px;
+      color: #fff;
+      border-radius: 3px;
+      box-shadow: inset 0 0 0 0.5px #fff;
+    }
+    .lanes em {
+      position: absolute;
+      top: 79px;
+      height: 7px;
+      width: 7px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .lanes em:hover {
+      outline: 2px solid #2e4455;
+    }
+    .lanes i {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #bf3b46;
+      pointer-events: none;
+    }
+    .axis {
+      position: relative;
+      height: 21px;
+      margin-left: 120px;
+    }
+    .axis small {
+      white-space: nowrap;
+      position: absolute;
+    }
+    #stats b {
+      font-size: 15px;
+    }
+    .work {
+      height: 4px;
+      top: 11px;
+      background: #9affdb;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      box-shadow: 0 2px 7px #22334409;
+    }
+  </style>
+  <main>
+    <header>
+      <h1>文档分析 · 调度对照</h1>
+      <select id="series" aria-label="切换引擎上限"></select
+      ><select id="runs" aria-label="切换批次"></select>
+    </header>
+    <p id="docs"></p>
+    <nav>
+      <button id="play">播放</button
+      ><select id="speed" aria-label="速度">
+        <option value=".1">0.1×</option>
+        <option value=".5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option></select
+      ><input
+        type="range"
+        id="slider"
+        aria-label="回放位置"
+        min="0"
+        step="any"
+      /><span id="stamp"></span><button id="both">定位重叠</button
+      ><button id="next">下一次唤醒</button>
+    </nav>
+    <section id="cohort" class="card board">
+      <div id="compare">
+        <table id="summary"></table>
+        <div id="overview"></div>
+      </div>
+      <small
+        >各组从首篇到达对齐。绿色为 CPU 工作窗口，蓝色为推理在途。<b
+          style="color: #794dc7"
+          >紫点</b
+        >表示引擎采到了两个运行请求，<b style="color: #a55a00">橙点</b
+        >表示引擎有排队请求。条内数字表示文档编号，星号表示汇总。点击色条可查看事件。重叠时间按区间并集计算。运行峰值来自引擎周期采样。等待中位数包含无需等待的推理请求。</small
+      >
+    </section>
+    <div id="stats"></div>
+    <p id="observed"></p>
+    <section class="card">
+      <div class="flex">
+        <span><i class="sw cpu"></i>CPU 工具</span
+        ><span><i class="sw gpu"></i>推理请求</span
+        ><span><i class="sw q"></i>准入等待</span
+        ><span><i class="sw life"></i>文档生命周期</span
+        ><span>下划线表示预留区间</span>
+      </div>
+      <div class="board"><div id="tracks"></div></div>
+    </section>
+    <section class="card" id="info"></section>
+    <footer>
+      从第一篇实际到达起计时。点击调用行查看原始事件序号及父操作。实色条为发送至收到后端终态确认，含通信与进程开销。引擎仅提供阶段耗时，后端实际结束时刻未知。两条实色区间相交只能证明请求同时在途。KV
+      显示的是预留 token 数。CPU
+      条内的浅绿线从工具开始工作到计算结果返回前，包含读取输入。
+    </footer>
+  </main>
+  <script>
+    const all = DOCUMENT_RUNS;
+    let data = [];
+    const $ = (id) => document.getElementById(id),
+      sec = (t) => (t / 1000).toFixed(3) + " s",
+      fmt = (x) => x.toFixed(2) + " ms";
+    let d,
+      t,
+      playing = false,
+      last;
+    const label = (i) => "文" + (i + 1);
+    const span = Math.max(...all.map((r) => r.duration));
+    const arm = (i) => String.fromCharCode(65 + i);
+    const config = (r) =>
+      r.slots.join(" / ") +
+      "　" +
+      (r.policy === "fifo" ? "FIFO" : "按文档轮转");
+    function overview() {
+      $("summary").replaceChildren();
+      $("overview").replaceChildren();
+      $("cohort").hidden = false;
+      if (
+        data.length < 2 ||
+        data.some((r) => r.overlap === null) ||
+        data.some((r) => r.tasks.length !== 3)
+      ) {
+        $("cohort").hidden = true;
+        return;
+      }
+      const table = $("summary"),
+        board = $("overview");
+      const tr = document.createElement("tr");
+      for (const col of [
+        "组　CPU / GPU",
+        "前台",
+        "文1完成",
+        "文2完成",
+        "文3完成",
+        "重叠",
+        "双请求在途",
+        "准入等待中位",
+        "引擎排队中位",
+        "运行峰值",
+        "输出 token",
+      ])
+        text("th", col, tr);
+      table.append(tr);
+      const axis = text("div", "", board);
+      axis.className = "axis";
+      for (let j = 0; j <= 5; j++) {
+        let cap = text("small", ((j * span) / 5000).toFixed(2) + " s", axis);
+        cap.style.left = j * 20 + "%";
+        cap.style.transform = "translateX(-" + j * 20 + "%)";
+      }
+      data.forEach((r, i) => {
+        const rec = text("tr", "", table);
+        r.rec = rec;
+        const btn = text(
+          "button",
+          arm(i) + "　" + config(r),
+          text("td", "", rec),
+        );
+        btn.onclick = () => switchRun(i, t);
+        for (let v of [
+          r.duration,
+          ...r.tasks.map((x) => x.end),
+          r.overlap,
+          r.dual,
+        ])
+          text("td", sec(v), rec);
+        text("td", r.wait_ms === null ? "未知" : sec(r.wait_ms), rec);
+        text(
+          "td",
+          r.queue_ms === null ? "未知" : r.queue_ms.toFixed(3) + " ms",
+          rec,
+        );
+        text("td", r.peak_running ?? "未知", rec);
+        text("td", r.generated ?? "未知", rec);
+        const group = text("div", "", board);
+        group.className = "overview";
+        const desc = text("div", arm(i) + "　" + r.slots.join(" / "), group);
+        desc.className = "l";
+        text("div", r.policy === "fifo" ? "FIFO" : "按文档轮转", desc);
+        const lanes = text("div", "", group);
+        lanes.className = "track lanes";
+        lanes.onclick = (e) =>
+          switchRun(
+            i,
+            ((e.clientX - lanes.getBoundingClientRect().left) * span) /
+              lanes.clientWidth,
+          );
+        for (let kind of ["cpu", "gpu"]) {
+          const ends = [0, 0];
+          const windows = r.ops
+            .filter((o) => o.kind === kind)
+            .map((o) => ({ o, ints: o.worker ?? [o.sent, o.confirm] }))
+            .sort((a, b) => a.ints[0] - b.ints[0]);
+          for (let {
+            o,
+            ints: [l, h],
+          } of windows) {
+            const k = ends.findIndex((x) => x <= l);
+            if (k < 0) throw Error("invalid lane count");
+            ends[k] = h;
+            const line = text(
+              "span",
+              o.task + 1 + (o.name.includes("汇总") ? "*" : ""),
+              lanes,
+            );
+            line.className = kind;
+            Object.assign(line.style, {
+              left: (100 * l) / span + "%",
+              width: (100 * (h - l)) / span + "%",
+              top: (kind === "cpu" ? 1 : 41) + k * 18 + "px",
+            });
+            line.title = o.name + "　" + sec(l) + " → " + sec(h);
+            line.onclick = (e) => {
+              e.stopPropagation();
+              switchRun(i, (l + h) / 2, o);
+            };
+          }
+        }
+        for (const [received, running, waiting, collected] of r.samples) {
+          if (running < 2 && !waiting) continue;
+          const dot = text("em", "", lanes);
+          dot.style.left = (100 * received) / span + "%";
+          dot.style.background = running >= 2 ? "#794dc7" : "#d08009";
+          dot.title =
+            "采集结束 " +
+            sec(collected) +
+            "　收到 " +
+            sec(received) +
+            "　运行 " +
+            running +
+            "　排队 " +
+            waiting;
+          dot.onclick = (e) => {
+            e.stopPropagation();
+            switchRun(i, received);
+          };
+        }
+        r.pointer = text("i", "", lanes);
+      });
+    }
+    function switchRun(i, ms, o) {
+      $("runs").value = i;
+      load();
+      jump(Math.max(0, Math.min(ms, span)), o);
+    }
+    function text(tag, body, parent) {
+      const el = document.createElement(tag);
+      el.textContent = body;
+      parent.append(el);
+      return el;
+    }
+    function changeSeries() {
+      const index = Math.max(0, $("runs").selectedIndex);
+      const prior = t ?? 0;
+      data = all.filter((r) => r.engine === Number($("series").value));
+      $("runs").replaceChildren();
+      data.forEach((r, i) => {
+        text(
+          "option",
+          arm(i) +
+            " 组　" +
+            config(r) +
+            "　到达 " +
+            r.tasks.map((a) => Number(a.start.toFixed(2))).join(" / ") +
+            " ms",
+          $("runs"),
+        ).value = i;
+      });
+      overview();
+      switchRun(Math.min(index, data.length - 1), prior);
+    }
+    function bar(a, b, kind) {
+      return (
+        '<span class="bar ' +
+        kind +
+        '" style="left:' +
+        (100 * a) / d.duration +
+        "%;width:" +
+        (100 * (b - a)) / d.duration +
+        '%"></span>'
+      );
+    }
+    function load() {
+      playing = false;
+      d = data[+$("runs").value];
+      t = 0;
+      $("slider").max = span;
+      $("docs").textContent =
+        d.tasks.map((r, i) => label(i) + "　" + r.name).join("　 /　 ") +
+        "　·　" +
+        d.edges +
+        " 条依赖";
+      let board = $("tracks");
+      board.replaceChildren();
+      function row(name, bars, a, group = false) {
+        const el = document.createElement(a ? "button" : "div");
+        el.className = "r" + (group ? " group" : "");
+        el.innerHTML =
+          '<span class="l"></span><span class="track">' + bars + "</span>";
+        el.firstChild.textContent = name;
+        if (a) {
+          el.onclick = () => jump(a.sent, a);
+          a.el = el;
+        }
+        board.append(el);
+      }
+      row(
+        "相对时间",
+        [0, 1, 2, 3, 4, 5]
+          .map(
+            (i) =>
+              '<span class="t" style="left:' +
+              20 * i +
+              "%;transform:translateX(" +
+              (i === 5 ? -100 : 0) +
+              '%)">' +
+              ((d.duration * i) / 5000).toFixed(2) +
+              " s</span>",
+          )
+          .join(""),
+      );
+      d.tasks.forEach((task, i) => {
+        row(
+          label(i) + "　" + sec(task.end - task.start),
+          bar(task.start, task.end, "life"),
+          null,
+          true,
+        );
+        d.ops
+          .filter((o) => o.task === i)
+          .forEach((o) =>
+            row(
+              o.name,
+              (o.wait !== undefined ? bar(o.wait, o.wake, "q") : "") +
+                bar(o.sent, o.confirm, o.kind) +
+                (o.worker ? bar(o.worker[0], o.worker[1], "work") : "") +
+                bar(o.reserve, o.release, "mark"),
+              o,
+            ),
+          );
+      });
+      const line = document.createElement("div");
+      line.id = "line";
+      board.append(line);
+      $("both").disabled = !overlap();
+      $("next").disabled = !d.ops.some((o) => o.wake !== undefined);
+      select(d.ops.find((o) => o.cause && o.name.includes("汇总")) || d.ops[0]);
+      draw();
+    }
+    function select(a) {
+      d.ops.forEach((o) => o.el.classList.toggle("active", o === a));
+      const box = $("info");
+      box.replaceChildren();
+      text(
+        "b",
+        "选中 " +
+          a.name +
+          "　" +
+          (a.cause
+            ? "等待 " +
+              fmt(a.wake - a.wait) +
+              "，由 " +
+              a.cause +
+              " 释放 #" +
+              a.cause_seq +
+              " 唤醒 #" +
+              a.seq.wake
+            : "未记录资源等待"),
+        box,
+      );
+      text(
+        "div",
+        "父操作　" +
+          (a.parents.join("、") || "无") +
+          "　｜　" +
+          (a.timing
+            ? "引擎排队 " +
+              a.timing.queue_ms.toFixed(4) +
+              " ms　预填充 " +
+              fmt(a.timing.prefill_ms) +
+              "　解码 " +
+              fmt(a.timing.decode_ms) +
+              "　输入 / 输出 " +
+              (a.input ?? "未知") +
+              " / " +
+              (a.output ?? "未知") +
+              " token"
+            : "工具 cgroup 累计 " +
+              fmt(a.cpu_us / 1000) +
+              "　放行至退出前增量 " +
+              fmt(a.cpu_delta_us / 1000)),
+        box,
+      );
+      text(
+        "div",
+        [
+          ["就绪", "ready", "ready"],
+          ["等待", "wait", "wait"],
+          ["唤醒", "wake", "wake"],
+          ["预留", "reserve", "reserve"],
+          ["准入", "admit", "admitted"],
+          ["发送", "sent", "sent"],
+          ["确认", "confirm", "backend_end"],
+          ["客户端结束", "end", "end"],
+          ["释放", "release", "release"],
+        ]
+          .filter((x) => a[x[1]] !== undefined)
+          .map(([n, k, e]) => n + " " + sec(a[k]) + " #" + a.seq[e])
+          .join("　"),
+        box,
+      );
+    }
+    function draw() {
+      for (let r of data)
+        if (r.pointer) {
+          r.pointer.style.left = (100 * t) / span + "%";
+          r.rec.classList.toggle("focus", d === r);
+        }
+      $("line").style.left =
+        "calc(120px + (100% - 120px) * " + Math.min(1, t / d.duration) + ")";
+      $("slider").value = t;
+      $("stamp").textContent = sec(t) + " / " + sec(span);
+      $("play").textContent = playing ? "暂停" : t >= span ? "重播" : "播放";
+      const active = (k) =>
+        d.ops
+          .filter((o) => o.kind === k && o.sent <= t && t < o.confirm)
+          .map((o) => o.name)
+          .join("、") || "无在途调用";
+      const wait = d.ops.filter((o) => o.wait <= t && t < o.wake);
+      const kv = d.ops
+        .filter((o) => o.kind === "gpu" && o.reserve <= t && t < o.release)
+        .reduce((sum, o) => sum + o.kv, 0);
+      const sample = d.samples.filter((x) => x[0] <= t).at(-1);
+      $("observed").textContent =
+        arm(+$("runs").value) +
+        " 组　" +
+        (t > d.duration
+          ? "该组已结束"
+          : sample
+            ? "最近一次引擎采样　运行 " +
+              sample[1] +
+              "　等待 " +
+              sample[2] +
+              "　距游标 " +
+              fmt(t - sample[3])
+            : "此时尚无引擎读数") +
+        "　｜　工具 CPU 增量合计 " +
+        sec(d.cpu_ms);
+      $("stats").replaceChildren();
+      for (const [k, v] of [
+        ["CPU 工具在途", active("cpu")],
+        ["推理请求在途", active("gpu")],
+        [
+          "等待准入",
+          "CPU " +
+            wait.filter((o) => o.kind === "cpu").length +
+            "　GPU " +
+            wait.filter((o) => o.kind === "gpu").length,
+        ],
+        ["KV 预留", kv + " / 2048"],
+      ]) {
+        let c = text("div", k, $("stats"));
+        c.className = "card";
+        text("b", v, c);
+      }
+    }
+    function jump(ms, o) {
+      playing = false;
+      t = ms;
+      if (o) select(o);
+      draw();
+    }
+    function overlap() {
+      for (let a of d.ops.filter((x) => x.kind === "cpu"))
+        for (let b of d.ops.filter((x) => x.kind === "gpu")) {
+          let start = Math.max(a.worker?.[0] ?? a.sent, b.sent),
+            end = Math.min(a.worker?.[1] ?? a.confirm, b.confirm);
+          if (end > start) return [(start + end) / 2, a];
+        }
+    }
+    $("both").onclick = () => jump(...overlap());
+    $("runs").onchange = () => switchRun(+$("runs").value, t);
+    $("slider").oninput = () => jump(+$("slider").value);
+    $("next").onclick = () => {
+      let wakes = d.ops.filter((o) => o.cause).sort((a, b) => a.wake - b.wake);
+      let a = wakes.find((o) => o.wake > t) || wakes[0];
+      jump(a.wake, a);
+    };
+    let frame;
+    function tick(now) {
+      if (!playing) return;
+      t = Math.min(span, t + (now - last) * Number($("speed").value));
+      last = now;
+      if (t >= span) playing = false;
+      draw();
+      if (playing) frame = requestAnimationFrame(tick);
+    }
+    $("play").onclick = () => {
+      cancelAnimationFrame(frame);
+      if (t >= span) t = 0;
+      playing = !playing;
+      last = performance.now();
+      draw();
+      if (playing) frame = requestAnimationFrame(tick);
+    };
+    for (const engine of [...new Set(all.map((r) => r.engine))].sort(
+      (a, b) => b - a,
+    ))
+      text("option", "vLLM 序列上限 " + engine, $("series")).value = engine;
+    $("series").onchange = changeSeries;
+    changeSeries();
+  </script>
+</html>

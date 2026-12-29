@@ -11,19 +11,19 @@
 
 ## 环境与日常检查
 
-CI 固定 uv 0.13.9。README 示例只安装运行依赖。开发时用 uv sync --locked 安装锁定的测试和静态分析工具，再运行以下检查。准备交付时也要检查已跟踪路径。
+CI 固定 uv 0.13.9。README 示例只安装运行依赖。开发时用 uv sync --locked --extra workflow 安装锁定的测试和静态分析工具，再运行以下检查。准备交付时也要检查已跟踪路径。
 
 ```sh
-uv run --locked python -m unittest discover -s tests -v
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked mypy
-uv run --locked python scripts/check_repository.py
+uv run --locked --extra workflow python -m unittest discover -s tests -v
+uv run --locked --extra workflow ruff check .
+uv run --locked --extra workflow ruff format --check .
+uv run --locked --extra workflow mypy
+uv run --locked --extra workflow python scripts/check_repository.py
 ```
 uv.lock 包含开发工具及传递依赖；pyproject.toml 固定构建后端版本。
 Python 小版本和系统组件没有被 uv.lock 固定，实验必须额外记录 python --version、OS、GPU 驱动和部署指纹。
 
-运行 uv run --locked ruff format . 可自动格式化；随后重跑检查。
+运行 uv run --locked --extra workflow ruff format . 可自动格式化；随后重跑检查。
 mypy 严格检查 src，测试使用 unittest；暂不引入第二套测试框架。
 普通检查不需要 GPU。仅在已确认可使用用户级 systemd 和 cgroup v2 的实验环境中设置 RUN_CPU_CGROUP_TESTS=1 来启用真实 CPU 验证。
 
@@ -31,7 +31,7 @@ mypy 严格检查 src，测试使用 unittest；暂不引入第二套测试框�
 
 ```sh
 uv build
-uv run --locked python scripts/smoke_wheel.py
+uv run --locked --extra workflow python scripts/smoke_wheel.py
 ```
 
 脚本在临时环境安装 wheel，并从源码目录外运行 agent-scheduler。

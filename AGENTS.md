@@ -10,13 +10,14 @@
 
 ## 当前开发边界
 
-上层 Agent 应用尚未开工。T1–T4 是实验编排层提供的硬件验证负载，调用顺序和依赖在运行前声明。
+文档工作流分为单篇 langgraph_document_v1 和多篇 langgraph_document_batch_v1，分别验证。T1–T4 是实验编排层提供的硬件验证负载，调用顺序和依赖在运行前声明。
 实机模式可以执行 vLLM 推理和 CPU 工具，IO 由定时器模拟。模板验证不能证明动态分支、工具选择或真实应用效果。
 
 ## 按改动范围定位
 
 | 改动 | 优先检查 |
 |---|---|
+| 上层应用、浏览器实验台 | [应用接口](docs/agent-interface.md)、[实验台](docs/lab.md)与 tests/test_application_lab.py |
 | 资源目录、实例绑定、执行回执 | [hardware](src/agent_scheduler/hardware/) 与[硬件契约](docs/hardware-contract.md) |
 | T1–T4、准入、控制 | [架构与代码地图](docs/architecture.md#代码地图)、[控制协议](docs/runtime-controls.md) |
 | 事件、字段、回放 | [运行记录](docs/measurement.md)、[Schema](src/agent_scheduler/measurement/schemas/)、[回放](docs/replay.md) |
@@ -35,12 +36,12 @@
 在仓库根目录按[开发指南](docs/development.md)准备 Python 和 uv。普通代码变更执行以下检查。
 
 ```sh
-uv sync --locked
-uv run --locked python -m unittest discover -s tests -v
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked mypy
-uv run --locked python scripts/check_repository.py
+uv sync --locked --extra workflow
+uv run --locked --extra workflow python -m unittest discover -s tests -v
+uv run --locked --extra workflow ruff check .
+uv run --locked --extra workflow ruff format --check .
+uv run --locked --extra workflow mypy
+uv run --locked --extra workflow python scripts/check_repository.py
 git diff --check
 ```
 
