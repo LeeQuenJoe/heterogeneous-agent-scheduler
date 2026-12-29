@@ -769,6 +769,7 @@ async def run(
     temperature_stop_c: float = 90,
     enable_controls: bool = False,
     initial_gpu_max_inflight: int = 1,
+    external_stop: asyncio.Event | None = None,
     document_cpu_slots: int = 1,
     document_engine_seqs: int = 1,
     document_order: str = "fifo",
@@ -875,7 +876,7 @@ async def run(
             )
         )
 
-    stopped = asyncio.Event()
+    stopped = external_stop if external_stop is not None else asyncio.Event()
     monitoring_done = asyncio.Event()
     monitor_failure: list[str] = []
     process = None

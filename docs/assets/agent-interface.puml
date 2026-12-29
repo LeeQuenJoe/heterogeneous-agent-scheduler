@@ -1,0 +1,58 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontName PingFang SC
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam componentBackgroundColor #FFFFFF
+title 从实验台提交文档任务 · UML 组件图
+package "01   实验入口" {
+  component "Mac 浏览器\n选择应用、输入和实验参数" as Browser
+  component "SSH 本地转发\n连接 WSL 回环地址" as Tunnel
+  component "实验台 · agent_scheduler.lab\n校验参数后启动工作流进程" as Lab #E0F8EE
+}
+package "02   应用与工作流 · LangGraph" {
+  component "工作流入口\n创建任务与会话，启动所选应用" as Entry #E8F1FF
+  component "受信应用注册表\nApplication 声明应用入口" as Apps #E0F8EE
+  component "文档导读 · document-v1\n按实际长度分块，汇总各段摘要" as Document #E8F1FF
+  component "条件审阅 · review-v1\nCPU 解析一次，模型审阅一次" as Review #E0F8EE
+}
+package "03   统一调度" {
+  component "«interface» Scheduler\nexpand · submit · cancel" as SchedulerAPI
+  component "调度会话 · Session\n核验父调用回执，申请执行资源" as Session
+  component "资源准入\n检查 CPU 槽、GPU 在途数与 KV 预算" as Admission
+}
+package "04   执行适配与硬件" {
+  component "硬件执行端口\n绑定实例，返回执行回执" as Port
+  component "CPU 工具池与 GPU 推理服务\ncpu-main · llm-main（vLLM）" as Hardware
+}
+package "05   运行证据与复核" {
+  component "应用验证器\n按所选应用复核输入和产物" as Verify #E8F1FF
+  component "运行记录\n任务清单、事件与产物" as Evidence
+  component "采集器\n记录每次尝试与资源样本" as Collector
+  component "七表投影\n关联任务、操作与资源证据" as Projection
+  component "离线回放\ntrace.json、summary.json" as Replay
+}
+Browser .right.> Tunnel
+Tunnel .right.> Lab
+Lab ..> Entry
+Lab ..> Verify
+Entry ..> Apps
+Apps ..> Document
+Apps ..> Review
+Document ..> SchedulerAPI
+Review ..> SchedulerAPI
+Session ..|> SchedulerAPI
+Session ..> Admission
+Session ..> Collector
+Admission ..> Port
+Port ..> Hardware
+Collector ..> Evidence
+Verify ..> Evidence
+Projection ..> Evidence
+Replay ..> Projection
+legend
+  |<#FFFFFF> 沿用 |<#E0F8EE> 新增 |<#E8F1FF> 调整 |
+  只有父调用全部确认成功，会话才允许提交子调用。
+  若执行终态未知，准入模块会保留预留，直到收到同一次尝试的终态证据。
+endlegend
+@enduml

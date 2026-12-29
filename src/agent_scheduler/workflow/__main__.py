@@ -16,7 +16,8 @@ from typing import Any
 from ..measurement import owned_gpu_smoke as owned
 from ..measurement.collector import Collector
 from ..measurement.hardware_runtime import active, atomic_json
-from .document import ROOT, analyze
+from .apps import APPS, DEFAULT
+from .document import ROOT
 from .scheduler import CpuGate, Session
 
 
@@ -29,6 +30,7 @@ async def run(args: argparse.Namespace) -> None:
 
     import_module("langgraph.graph")
 
+    app = APPS[args.app]
     paths = [args.source, *args.also]
     if not 0 <= args.interval_ms <= 10000 or len(paths) > 8:
         raise ValueError("expected at most eight documents and interval in [0, 10000] ms")
@@ -110,7 +112,7 @@ async def run(args: argparse.Namespace) -> None:
             )
 
         async def arrived(task: str) -> None:
-            await event(task, "task_arrived", template="document_analysis")
+            await event(task, "task_arrived", template=app.template)
 
         simultaneous = batch and args.interval_ms == 0
         if simultaneous:
@@ -142,7 +144,7 @@ async def run(args: argparse.Namespace) -> None:
                 await arrived(task)
             try:
                 async with asyncio.timeout(120):
-                    state = await analyze(source.decode(), session)
+                    state = await app.run(source.decode(), session)
                 if corpus is not None:
                     atomic_json(folder / "related.json", state["related"])
                 atomic_json(
@@ -166,40 +168,57 @@ async def run(args: argparse.Namespace) -> None:
                 group.create_task(process(i))
         return True
 
-    result = await owned.run(
-        output,
-        vllm=args.vllm,
-        model=args.model,
-        expected_boot=args.expected_boot,
-        gpu_uuid=args.gpu_uuid,
-        port=args.port,
-        cuda_home=args.cuda_home,
-        request_tracing=True,
-        workload=workload,
-        manifest_calls=calls,
-        scope="langgraph_document_batch_v1" if batch else "langgraph_document_v1",
-        task_id=tasks[0],
-        workload_tasks=True,
-        warmup_requests=1,
-        metrics_mode="persistent",
-        temperature_stop_c=90,
-        initial_gpu_max_inflight=args.gpu_slots,
-        document_cpu_slots=args.cpu_slots,
-        document_engine_seqs=args.engine_seqs,
-        document_order=args.order,
-        manifest_metadata=dict(
-            reference_sha256=None
-            if corpus is None
-            else hashlib.sha256(corpus.encode()).hexdigest(),
-            tasks=[dict(task_id=t, template="document_analysis") for t in tasks],
-            inputs=inputs,
-            source_sha256=None if batch else inputs[0]["source_sha256"],
-            workflow_timeout_s=120,
-            entry_max_c=65,
-            entry_c=entry["temperature_c"],
-            initial_calls=list(calls),
-        ),
-    )
+    stop = asyncio.Event()
+
+    async def watch() -> None:
+        while not stop.is_set():
+            if args.stop_file.exists():
+                stop.set()
+                return
+            await asyncio.sleep(0.25)
+
+    watcher = asyncio.create_task(watch()) if args.stop_file else None
+    try:
+        result = await owned.run(
+            output,
+            external_stop=stop,
+            vllm=args.vllm,
+            model=args.model,
+            expected_boot=args.expected_boot,
+            gpu_uuid=args.gpu_uuid,
+            port=args.port,
+            cuda_home=args.cuda_home,
+            request_tracing=True,
+            workload=workload,
+            manifest_calls=calls,
+            scope="langgraph_document_batch_v1" if batch else "langgraph_document_v1",
+            task_id=tasks[0],
+            workload_tasks=True,
+            warmup_requests=1,
+            metrics_mode="persistent",
+            temperature_stop_c=90,
+            initial_gpu_max_inflight=args.gpu_slots,
+            document_cpu_slots=args.cpu_slots,
+            document_engine_seqs=args.engine_seqs,
+            document_order=args.order,
+            manifest_metadata=dict(
+                reference_sha256=None
+                if corpus is None
+                else hashlib.sha256(corpus.encode()).hexdigest(),
+                application=app.key,
+                tasks=[dict(task_id=t, template=app.template) for t in tasks],
+                inputs=inputs,
+                source_sha256=None if batch else inputs[0]["source_sha256"],
+                workflow_timeout_s=120,
+                entry_max_c=65,
+                entry_c=entry["temperature_c"],
+                initial_calls=list(calls),
+            ),
+        )
+    finally:
+        if watcher:
+            watcher.cancel()
+            await asyncio.gather(watcher, return_exceptions=True)
     if not result["owned_workload_complete"] or result["status"] != "passed_checks":
         raise RuntimeError(f"invalid workflow, inspect {output}/validation.json")
     for folder in folders:
@@ -208,6 +227,8 @@ async def run(args: argparse.Namespace) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--stop-file", type=Path)
+    p.add_argument("--app", choices=tuple(APPS), default=DEFAULT)
     p.add_argument("source", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--also", type=Path, action="append", default=[])

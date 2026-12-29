@@ -12,7 +12,8 @@ from typing import Any
 from ..measurement.cpu_tools import parse_document, related_passages
 from ..measurement.projection import project_run
 from ..measurement.validate_run import validate_run
-from .document import ROOT, combine, plan, prompt, split
+from .apps import resolve
+from .document import ROOT, split
 
 
 def check(condition: bool, reason: str) -> None:
@@ -54,7 +55,11 @@ def verify(directory: Path, model: Path) -> dict[str, Any]:
     for rows in (records, receipts, timing, manifest["calls"]):
         check(all(r["task_id"] in tasks for r in rows), "unbound record")
     tokenizer = Tokenizer.from_file(str(model / "tokenizer.json"))
-    result: dict[str, Any] = dict(status="verified", rows={k: len(v) for k, v in tables.items()})
+    result: dict[str, Any] = dict(
+        status="verified",
+        application=resolve(manifest).key,
+        rows={k: len(v) for k, v in tables.items()},
+    )
     corpus = None
     if manifest.get("reference_sha256") is not None:
         raw = (directory / "references.json").read_bytes()
@@ -132,7 +137,8 @@ def verify_task(
         "parser mismatch",
     )
     chunks = split(source.decode(), parsed)
-    nodes = plan(len(chunks))
+    app = resolve(manifest)
+    nodes = app.plan(len(chunks))
     expected = [n.declaration(task) for n in [ROOT, *nodes]]
     check(
         [c for c in manifest["calls"] if c["task_id"] == task] == expected,
@@ -155,19 +161,16 @@ def verify_task(
     check(len(receipts) == len(nodes), "inference count")
     outputs: list[str] = []
     usage = []
-    for i, n in enumerate(nodes):
+    for n in nodes:
         cid = task + "." + n.name
         [ref] = [x for x in receipts if x["task_id"] == task and x["call_id"] == cid]
         request = read(ref["request_file"])
         response = read(ref["response_file"])
         body = json.loads(base64.b64decode(response["body_base64"]))
-        content = (
-            prompt(chunks[i])
-            if i < len(chunks)
-            else prompt(combine(outputs, source.decode()), reduce=True)
-        )
-        ids = tokenizer.encode(content, add_special_tokens=False).ids
-        cap = 160 if i < len(chunks) else 512
+        spec = app.expected(chunks, outputs)
+        check(spec.node == n and spec.attempt_id == 0, "application plan mismatch")
+        ids = tokenizer.encode(spec.content, add_special_tokens=False).ids
+        cap = spec.max_tokens
         [rec] = [r for r in hardware if r["op_id"] == cid]
         [reserve] = [e for e in events if e["type"] == "reserve" and e["call_id"] == cid]
         check(

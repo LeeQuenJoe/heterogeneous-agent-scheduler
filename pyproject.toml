@@ -37,4 +37,5 @@ workflow = [
 where = ["src"]
 
 [tool.setuptools.package-data]
+"agent_scheduler" = ["lab.html","lab.js"]
 "agent_scheduler.measurement" = ["schemas/*.json", "dashboard.html"]

@@ -22,7 +22,12 @@ FORBIDDEN_SUFFIXES = {
 
 
 def forbidden(name: str) -> bool:
-    if name in {"docs/assets/architecture.svg", "docs/assets/architecture.puml"}:
+    if name in {
+        "docs/assets/architecture.svg",
+        "docs/assets/architecture.puml",
+        "docs/assets/agent-interface.svg",
+        "docs/assets/agent-interface.puml",
+    }:
         return False
     path = PurePosixPath(name)
     return bool(

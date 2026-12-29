@@ -68,6 +68,14 @@ def combine(values: list[str], source: str) -> str:
     return "分段摘要（待校核）\n" + notes + "\n\n原文（以此为准）\n" + source
 
 
+def expected(chunks: list[str], outputs: list[str]) -> Request:
+    i = len(outputs)
+    node = plan(len(chunks))[i]
+    if i < len(chunks):
+        return Request(node, prompt(chunks[i]), 160)
+    return Request(node, prompt(combine(outputs, "".join(chunks)), reduce=True), 512)
+
+
 async def analyze(source: str, scheduler: Scheduler) -> State:
     from langgraph.graph import END, START, StateGraph
     from langgraph.types import Send

@@ -116,7 +116,11 @@ def timeline(directory, replay):
                 if node == "parse"
                 else "汇总"
                 if node == "report"
+                else "条件审阅"
+                if node == "review"
                 else "摘要 " + str(int(node.removeprefix("chunk_")) + 1)
+                if node.startswith("chunk_")
+                else node
             )
         )
 
@@ -289,6 +293,7 @@ def check_matrix(pairs, data):
         signatures.add(
             (
                 tuple(t["source_sha256"] for t in inputs),
+                manifest.get("application", "document-v1"),
                 ref,
                 manifest["warmup_requests"],
                 manifest["metrics_mode"],

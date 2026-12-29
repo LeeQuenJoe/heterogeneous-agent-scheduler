@@ -17,6 +17,7 @@
 
 | 改动 | 优先检查 |
 |---|---|
+| 上层应用、浏览器实验台 | [应用接口](docs/agent-interface.md)、[实验台](docs/lab.md)与 tests/test_application_lab.py |
 | 资源目录、实例绑定、执行回执 | [hardware](src/agent_scheduler/hardware/) 与[硬件契约](docs/hardware-contract.md) |
 | T1–T4、准入、控制 | [架构与代码地图](docs/architecture.md#代码地图)、[控制协议](docs/runtime-controls.md) |
 | 事件、字段、回放 | [运行记录](docs/measurement.md)、[Schema](src/agent_scheduler/measurement/schemas/)、[回放](docs/replay.md) |
